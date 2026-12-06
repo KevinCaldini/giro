@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+installer/*.exe
+*.user
+.vs/
+tools/logo/node_modules/
+tools/logo/*.png

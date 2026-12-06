@@ -1,0 +1,37 @@
+# Notas de atualização do Giro
+
+## 1.3.0
+- Novo: o Giro procura atualizações sozinho. Quando sai uma versão nova, ele baixa em segundo plano e avisa no canto da tela. É só clicar para atualizar.
+- Novo: botão "Procurar atualizações" nas configurações (engrenagem do "Outros").
+- Novo: notas de atualização dentro do aplicativo, com o histórico de todas as versões.
+- Novo: conversão de vídeos MP4, MKV, AVI, MOV, WMV, WEBM, MPG, M4V, 3GP e TS. Dá para trocar o formato do vídeo (MP4, WMV, AVI) ou tirar só o áudio (MP3, M4A, WAV).
+- Novo: conversão de áudios MP3, WAV, M4A, WMA, AAC e FLAC.
+- Corrigido: o círculo não aparecia ao arrastar um arquivo de Início ou Recentes do Explorador de Arquivos para a área de trabalho.
+- O Giro agora tem código aberto no GitHub.
+
+## 1.2.1
+- Corrigido: o menu "Outros" fechava sozinho logo depois de abrir.
+
+## 1.2.0
+- Visual do círculo igual ao painel de pesquisa do "Outros", no estilo do Windows 11.
+- Nova animação no centro: ao passar o mouse num formato, a etiqueta do arquivo desliza para a esquerda, aparece uma seta e o formato novo sai do meio para a direita. Ao tirar o mouse, volta.
+- Logo nova do Giro.
+- Barra de rolagem fina no "Outros" e rolagem com a rodinha do mouse funcionando.
+- Removido o texto de ajuda embaixo do círculo.
+
+## 1.1.1
+- Corrigido: em alguns casos o círculo não aparecia ao arrastar um arquivo.
+- Corrigido: arquivos arrastados do Explorador de Arquivos para a área de trabalho não abriam o círculo.
+
+## 1.1.0
+- O círculo aparece só quando o arquivo é arrastado na área de trabalho, não em cima do navegador ou de outras janelas.
+- Nova opção "Abrir em outras telas" na engrenagem do "Outros".
+- Nomes dos formatos como extensão (DOCX, XLSX, PNG, TXT...).
+- O centro sempre mostra a extensão do arquivo arrastado.
+- Ao passar o mouse, a opção fica cinza e sobe um pouco para fora.
+- Círculo menor, com fonte e espaçamentos novos.
+
+## 1.0.0
+- Primeira versão: arraste um arquivo na área de trabalho e um círculo aparece com 4 formatos favoritos.
+- "Outros" com pesquisa mostra todos os formatos e quais são compatíveis.
+- Converte PDF, imagens, Word, Excel, PowerPoint e texto, tudo offline.
