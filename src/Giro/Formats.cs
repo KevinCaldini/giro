@@ -20,9 +20,14 @@ namespace Giro
         { Id = id; Label = label; Name = name; Badge = badge; Color = color; Icon = icon; Ext = ext ?? id; }
     }
 
+    public enum Group { Converter, Recursos }
+
     public sealed class Option
     {
         public Target Target;
+        public Group Group;
+        public string DisplayName;                      // nome diferente na lista (ex.: "Transcrever fala")
+        public string Name => DisplayName ?? Target.Name;
         public bool Compatible;
         public string Note;        // descrição curta ("Uma imagem por página") ou motivo de não ser compatível
     }
@@ -103,17 +108,21 @@ namespace Giro
         }
 
         // Ordem padrão dos favoritos de cada tipo (os 4 primeiros possíveis vão pro círculo)
+        public const int FavoriteSlots = 2;
+
         public static readonly Dictionary<Category, string[]> DefaultFavorites = new()
         {
-            [Category.Pdf]    = new[] { "docx", "png", "xlsx", "txt", "jpg" },
-            [Category.Image]  = new[] { "pdf", "png", "jpg", "clean", "ico", "txt", "compress", "bmp" },
-            [Category.Word]   = new[] { "pdf", "png", "txt", "docx", "odt", "doc" },
-            [Category.Excel]  = new[] { "pdf", "xlsx", "csv", "png", "txt", "xls" },
-            [Category.Slides] = new[] { "pdf", "png", "jpg", "pptx", "ppt" },
-            [Category.Text]   = new[] { "pdf", "docx", "png", "html", "txt" },
-            [Category.Video]  = new[] { "mp4", "srt", "txt", "compress", "mp3", "enhance" },
-            [Category.Audio]  = new[] { "txt", "mp3", "enhance", "m4a", "compress" },
+            [Category.Pdf]    = new[] { "docx", "compress", "png", "xlsx", "txt" },
+            [Category.Image]  = new[] { "compress", "pdf", "png", "jpg" },
+            [Category.Word]   = new[] { "pdf", "compress", "txt", "docx" },
+            [Category.Excel]  = new[] { "pdf", "csv", "xlsx", "compress" },
+            [Category.Slides] = new[] { "pdf", "compress", "png" },
+            [Category.Text]   = new[] { "pdf", "docx", "zip" },
+            [Category.Video]  = new[] { "compress", "srt", "mp4", "txt" },
+            [Category.Audio]  = new[] { "txt", "enhance", "mp3" },
         };
+
+        static readonly HashSet<string> Tools = new() { "compress", "clean", "enhance", "srt", "zip", "merge" };
 
         /// <summary>Todos os destinos com compatibilidade, para os arquivos soltos.</summary>
         public static List<Option> OptionsFor(IReadOnlyList<string> files)
@@ -126,7 +135,8 @@ namespace Giro
 
             foreach (var t in All.Values)
             {
-                var o = new Option { Target = t, Compatible = true };
+                var o = new Option { Target = t, Compatible = true, Group = Tools.Contains(t.Id) ? Group.Recursos : Group.Converter };
+                if (t.Id == "txt" && cats.All(c => c is Category.Video or Category.Audio)) { o.Group = Group.Recursos; o.DisplayName = "Transcrever a fala (TXT)"; }
                 if (t.Id == "merge")
                 {
                     bool ok = files.Count > 1 && cats.All(c => c == Category.Pdf || c == Category.Image);
@@ -255,7 +265,7 @@ namespace Giro
             {
                 var o = options.FirstOrDefault(x => x.Target.Id == id);
                 if (o != null && o.Compatible) result.Add(o);
-                if (result.Count == 4) break;
+                if (result.Count == FavoriteSlots) break;
             }
             return result;
         }

@@ -26,7 +26,9 @@ namespace Giro
         // geometria (em DIPs)
         internal const double W = 440, H = 444, CX = 220, CY = 214;
         internal const double R = 190, Rin = 128, Gap = 10, CR = 114, Lift = 6;
-        static readonly double[] Centers = { 162, 234, 306, 18, 90 }; // 4 favoritos + Outros (embaixo)
+        static readonly double[] Centers = { 162, 234, 306, 18, 90 }; // favorito, pasta Converter, pasta Recursos, favorito, Outros (embaixo)
+        const int SlotConvert = 1, SlotTools = 2;
+        static int FavIndex(int slot) => slot == 0 ? 0 : slot == 3 ? 1 : -1;
 
         // cores no estilo Mica escuro (iguais ao meio)
         // mesmas cores do painel "Outros" (Windows 11 escuro)
@@ -67,6 +69,18 @@ namespace Giro
         ImageSource _thumb;
         string _meta = "";
         int _filesVersion;
+
+        // pasta aberta dentro do círculo
+        Group? _folder;
+        int _page;
+        List<Option> _folderItems = new();
+        static readonly int[] FolderOrder = { 1, 2, 0, 3 }; // cima-esq, cima-dir, baixo-esq, baixo-dir
+        const int HitPrev = 20, HitNext = 21;
+        const double ArrowR = 17;
+        static readonly Point PrevAt = new(CX - R + ArrowR, CY - R + ArrowR), NextAt = new(CX + R - ArrowR, CY - R + ArrowR);
+        Border _prev, _next;
+        DispatcherTimer _spring;
+        int _springHit = -1;
 
         public bool IsBusy => _state == State.Converting;
 
@@ -114,6 +128,11 @@ namespace Giro
             Canvas.SetLeft(_center, CX - CR + 10); Canvas.SetTop(_center, CY - CR + 10);
             _root.Children.Add(_center);
 
+            // setas da pasta, nos cantos de cima de um quadrado invisível em volta do círculo
+            _prev = MakeArrow(PrevAt, false);
+            _next = MakeArrow(NextAt, true);
+            _root.Children.Add(_prev); _root.Children.Add(_next);
+
             // dica embaixo
             _hintLeft.FontSize = 11.5; _hintLeft.Foreground = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0));
             _hintRight.FontSize = 11.5; _hintRight.Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0x9C, 0x9C)); _hintRight.Text = "Esc cancela";
@@ -131,7 +150,7 @@ namespace Giro
             _root.MouseLeftButtonUp += OnClick;
             _root.DragEnter += OnDragOver;
             _root.DragOver += OnDragOver;
-            _root.DragLeave += (s, e) => { _dragActive = false; if (_state == State.Waiting || _state == State.Loaded) SetHot(-1); };
+            _root.DragLeave += (s, e) => { _dragActive = false; _spring?.Stop(); _springHit = -1; if (_state == State.Waiting || _state == State.Loaded) SetHot(-1); };
             _root.Drop += OnDrop;
 
             SourceInitialized += (s, e) =>
@@ -141,6 +160,87 @@ namespace Giro
                 Native.SetWindowLong(_hwnd, Native.GWL_EXSTYLE, ex | Native.WS_EX_NOACTIVATE | Native.WS_EX_TOOLWINDOW);
                 HwndSource.FromHwnd(_hwnd).AddHook(WndProc);
             };
+        }
+
+        Border MakeArrow(Point at, bool right)
+        {
+            var b = new Border
+            {
+                Width = ArrowR * 2, Height = ArrowR * 2, CornerRadius = new CornerRadius(ArrowR),
+                Background = Surface, BorderBrush = Edge, BorderThickness = new Thickness(1), Visibility = Visibility.Collapsed,
+                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = 0.5, Color = Colors.Black },
+                Child = new Path
+                {
+                    Data = Geometry.Parse(right ? "M0,0 L5,5 L0,10" : "M5,0 L0,5 L5,10"), Stroke = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                    StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                    Width = 6, Height = 11, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(right ? 2 : 0, 0, right ? 0 : 2, 0),
+                },
+            };
+            Canvas.SetLeft(b, at.X - ArrowR); Canvas.SetTop(b, at.Y - ArrowR);
+            return b;
+        }
+
+        int Pages => Math.Max(1, (_folderItems.Count + 3) / 4);
+
+        void EnterFolder(Group g)
+        {
+            _folder = g; _page = 0;
+            _folderItems = _options.Where(o => o.Compatible && o.Group == g)
+                .OrderBy(o => _favs.Any(f => f.Target.Id == o.Target.Id) ? 0 : 1).ToList();
+            RefreshSlots();
+        }
+
+        void ExitFolder()
+        {
+            if (_folder == null) return;
+            _folder = null; _page = 0; _folderItems.Clear();
+            RefreshSlots();
+        }
+
+        void Page(int d)
+        {
+            int np = Math.Clamp(_page + d, 0, Pages - 1);
+            if (np == _page) return;
+            _page = np;
+            RefreshSlots();
+        }
+
+        /// <summary>Atualiza nomes, ícones e setas das 5 posições.</summary>
+        void RefreshSlots()
+        {
+            if (_folder == null)
+            {
+                foreach (int i in new[] { 0, 3 })
+                {
+                    var o = FavAt(i);
+                    _labels[i].Set(o?.Target.Badge, o?.Target.Icon, o?.Target.Color);
+                }
+                _labels[SlotConvert].Set("CONVERTER", "folder", null);
+                _labels[SlotTools].Set("RECURSOS", "tools", null);
+                _labels[4].Set("OUTROS", "more", null);
+            }
+            else
+            {
+                for (int k = 0; k < 4; k++) { var o = SlotOption(k); _labels[k].Set(o?.Target.Badge, o?.Target.Icon, o?.Target.Color); }
+                _labels[4].Set("VOLTAR", "back", null);
+            }
+            bool many = _folder != null && Pages > 1;
+            _prev.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
+            _next.Visibility = many ? Visibility.Visible : Visibility.Collapsed;
+            _prev.Opacity = _page > 0 ? 1 : 0.35;
+            _next.Opacity = _page < Pages - 1 ? 1 : 0.35;
+            _hot = -2;
+            SetHot(-1);
+        }
+
+        /// <summary>O que está em cada posição: favorito, ou item da pasta aberta.</summary>
+        Option SlotOption(int k)
+        {
+            if (_folder == null) return FavAt(k);
+            if (k < 0 || k > 3) return null;
+            int i = _page * 4 + Array.IndexOf(FolderOrder, k);
+            return i < _folderItems.Count ? _folderItems[i] : null;
         }
 
         // ---------- geometria ----------
@@ -163,6 +263,11 @@ namespace Giro
 
         int HitTest(Point p)
         {
+            if (_folder != null && Pages > 1)
+            {
+                if ((p - PrevAt).Length <= ArrowR + 3) return _page > 0 ? HitPrev : -3;
+                if ((p - NextAt).Length <= ArrowR + 3) return _page < Pages - 1 ? HitNext : -3;
+            }
             double dx = p.X - CX, dy = p.Y - CY, d = Math.Sqrt(dx * dx + dy * dy);
             if (d < Rin - 2) return d <= CR ? 10 : -1; // 10 = meio
             if (d > R + Lift + 2) return -1;
@@ -300,22 +405,27 @@ namespace Giro
             }
             _options = Formats.OptionsFor(_files);
             _favs = Formats.Favorites(_files, _options);
-            for (int i = 0; i < 4; i++)
-            {
-                var o = i < _favs.Count ? _favs[i] : null;
-                _labels[i].Set(o?.Target.Badge, o?.Target.Icon, o?.Target.Color);
-            }
-            _labels[4].Set("OUTROS", "more", null);
-            _hot = -2;
-            SetHot(-1);
+            _folder = null; _page = 0; _folderItems.Clear();
+            RefreshSlots();
         }
 
         public void RefreshFavorites() { if (_files.Count > 0) { SetFiles(_files); BuildCenter(); } }
 
+        Option FavAt(int slot) { int f = FavIndex(slot); return f >= 0 && f < _favs.Count ? _favs[f] : null; }
+        bool HasGroup(Group g) => _options != null && _options.Any(o => o.Compatible && o.Group == g);
+        bool SlotOff(int k) => _folder != null ? (k < 4 && SlotOption(k) == null) : k switch
+        {
+            0 or 3 => FavAt(k) == null,
+            SlotConvert => !HasGroup(Group.Converter),
+            SlotTools => !HasGroup(Group.Recursos),
+            _ => false,
+        };
+
         void SetHot(int i)
         {
             if (i == 10) i = -1;
-            if (i >= 0 && i < 4 && i >= _favs.Count) i = -1;
+            if (i == -3) i = -1;
+            if (i >= 0 && i < 5 && SlotOff(i)) i = -1;
             if (_files.Count == 0 && i >= 0) i = -1;
             if (_hot == i) return;
             _hot = i;
@@ -323,7 +433,7 @@ namespace Giro
             for (int k = 0; k < 5; k++)
             {
                 bool on = k == _hot;
-                bool off = k < 4 && k >= _favs.Count;
+                bool off = SlotOff(k);
                 _segEdge[k].Fill = _segEdge[k].Stroke = on ? EdgeHover : Edge;
                 _segFill[k].Fill = _segFill[k].Stroke = on ? SurfaceHover : (off ? SurfaceOff : Surface);
                 _labels[k].Dim = off;
@@ -331,6 +441,11 @@ namespace Giro
                 double rad = Centers[k] * Math.PI / 180, d = on ? Lift : 0;
                 _lift[k].BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(d * Math.Cos(rad), TimeSpan.FromMilliseconds(130)) { EasingFunction = ease });
                 _lift[k].BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(d * Math.Sin(rad), TimeSpan.FromMilliseconds(130)) { EasingFunction = ease });
+            }
+            if (_prev != null)
+            {
+                _prev.Background = _hot == HitPrev ? SurfaceHover : Surface;
+                _next.Background = _hot == HitNext ? SurfaceHover : Surface;
             }
             UpdatePill();
         }
@@ -341,7 +456,8 @@ namespace Giro
             return exts.Count == 0 ? "" : exts.Count == 1 ? exts[0] : string.Join(" + ", exts.Take(3));
         }
 
-        string TargetBadge(int i) => i == 4 ? "OUTROS" : (i >= 0 && i < _favs.Count ? _favs[i].Target.Badge : null);
+        string TargetBadge(int i) => _folder != null ? (i == 4 ? "VOLTAR" : SlotOption(i)?.Target.Badge)
+            : i switch { 4 => "OUTROS", SlotConvert => "CONVERTER", SlotTools => "RECURSOS", _ => FavAt(i)?.Target.Badge };
 
         void UpdatePill()
         {
@@ -349,7 +465,10 @@ namespace Giro
             var src = SourceExt();
             var srcT = Formats.All.Values.FirstOrDefault(x => x.Badge == src || x.Ext.ToUpperInvariant() == src);
             _flow.SetSource(src, srcT?.Color ?? "#4A5568");
-            if (_hot >= 0 && _hot < 4 && _hot < _favs.Count) _flow.SetTarget(_favs[_hot].Target.Badge, _favs[_hot].Target.Color);
+            if (SlotOption(_hot) is Option fo) _flow.SetTarget(fo.Target.Badge, fo.Target.Color);
+            else if (_folder != null) _flow.SetTarget(_hot == 4 ? "VOLTAR" : null, "#4A4A4A");
+            else if (_hot == SlotConvert) _flow.SetTarget("CONVERTER", "#4A4A4A");
+            else if (_hot == SlotTools) _flow.SetTarget("RECURSOS", "#4A4A4A");
             else if (_hot == 4) _flow.SetTarget("OUTROS", "#4A4A4A");
             else _flow.SetTarget(null, null);
         }
@@ -505,7 +624,8 @@ namespace Giro
                 if (rebuild) BuildCenter();
                 int hit = HitTest(e.GetPosition(_root));
                 SetHot(hit);
-                e.Effects = supported.Count > 0 && hit != -1 ? DragDropEffects.Copy : DragDropEffects.None;
+                Spring(hit);
+                e.Effects = supported.Count > 0 && hit >= 0 ? DragDropEffects.Copy : DragDropEffects.None;
             }
             else e.Effects = DragDropEffects.None;
             e.Handled = true;
@@ -530,9 +650,45 @@ namespace Giro
 
         void Activate(int hit)
         {
-            if (hit >= 0 && hit < 4 && hit < _favs.Count) { _ = Convert(_favs[hit].Target); return; }
+            if (SlotOption(hit) is Option fo) { _ = Convert(fo.Target); return; }
             if (_state != State.Loaded) SetState(State.Loaded);
-            if (hit == 4) OpenOthers(); else SetHot(-1);
+            if (Navigate(hit)) return;
+            if (hit == 4) OpenOthers(null);
+            else SetHot(-1);
+        }
+
+        /// <summary>Abrir pasta, voltar e passar página. Devolve true se fez alguma coisa.</summary>
+        bool Navigate(int hit)
+        {
+            if (_folder != null)
+            {
+                if (hit == 4) { ExitFolder(); return true; }
+                if (hit == HitPrev) { Page(-1); SetHot(HitTest(Mouse.GetPosition(_root))); return true; }
+                if (hit == HitNext) { Page(1); SetHot(HitTest(Mouse.GetPosition(_root))); return true; }
+                return false;
+            }
+            if (hit == SlotConvert && !SlotOff(hit)) { EnterFolder(Group.Converter); return true; }
+            if (hit == SlotTools && !SlotOff(hit)) { EnterFolder(Group.Recursos); return true; }
+            return false;
+        }
+
+        /// <summary>Arrastando: parar em cima de uma pasta, do Voltar ou de uma seta abre/passa sozinho.</summary>
+        void Spring(int hit)
+        {
+            bool nav = _folder != null ? hit is 4 or HitPrev or HitNext : hit is SlotConvert or SlotTools;
+            if (!nav) { _springHit = -1; _spring?.Stop(); return; }
+            if (hit == _springHit && _spring != null && _spring.IsEnabled) return;
+            _springHit = hit;
+            _spring?.Stop();
+            _spring = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(hit is HitPrev or HitNext ? 450 : 600) };
+            _spring.Tick += (s, e) =>
+            {
+                _spring.Stop();
+                if (!_dragActive || _springHit != hit) return;
+                _springHit = -1;
+                Navigate(hit);
+            };
+            _spring.Start();
         }
 
         public void OnDragEnded()
@@ -553,10 +709,10 @@ namespace Giro
 
         public void OnGlobalWheel(Native.POINT p, int delta) => _others?.ForwardWheel(p, delta);
 
-        void OpenOthers()
+        void OpenOthers(Group? group)
         {
             _others?.Close();
-            _others = new OthersWindow(_files, _options, _favs.Select(f => f.Target.Id).ToList());
+            _others = new OthersWindow(_files, _options, _favs.Select(f => f.Target.Id).ToList(), group);
             _others.Picked += t => { _others = null; _ = Convert(t); };
             _others.PinsChanged += RefreshFavorites;
             var topLeft = _root.PointToScreen(new Point(CX - 216, Math.Max(0, CY - 250)));
@@ -773,12 +929,12 @@ namespace Giro
             bool lower = Math.Sin(_c * Math.PI / 180) > 0.05;
             double capH = Face.TryGetGlyphTypeface(out var gt) ? gt.CapsHeight * FontSize : FontSize * 0.7;
 
-            // bloco = ícone em cima + texto embaixo (na direção de leitura), centralizado na faixa
+            // bloco = ícone (lado de fora) + texto (lado de dentro), centralizado na faixa
             double block = IconSize + IconGap + capH;
             double iconOff = block / 2 - IconSize / 2;     // distância do centro da faixa até o centro do ícone
             double textOff = block / 2 - capH / 2;         // até o centro das letras
-            // "em cima" = para fora nas opções de cima, para dentro nas de baixo
-            double up = lower ? -1 : 1;
+            // mesmo padrão em todas as opções: ícone do lado de fora, nome do lado de dentro
+            double up = 1;
             double rIcon = mid + up * iconOff, rText = mid - up * textOff;
             double rot = lower ? _c - 90 : _c + 90;
             double dir = lower ? -1 : 1;

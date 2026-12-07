@@ -8,6 +8,10 @@
 - Novo: compactar um ou vários arquivos em ZIP.
 - Novo: limpar os dados das fotos (localização, modelo do celular, data) antes de enviar para alguém.
 - Novo: áudios OGG e OPUS (os do WhatsApp).
+- Círculo novo: em cima ficam as pastas "Converter" (formatos) e "Recursos" (diminuir, limpar, legenda, transcrever, melhorar, ZIP, juntar). Dos lados ficam 2 favoritos, que você escolhe com a estrela em "Outros". Dentro da pasta, as setas nos cantos passam a página e "Voltar" retorna. Arrastando, é só parar em cima da pasta que ela abre.
+- Ícone e nome de cada opção agora seguem o mesmo padrão em volta do círculo.
+- Corrigido: o Giro segurava o arquivo depois de terminar, e não dava para apagar.
+- Corrigido: diminuir o tamanho de alguns vídeos MP4 dava erro.
 
 ## 1.3.0
 - Novo: o Giro procura atualizações sozinho. Quando sai uma versão nova, ele baixa em segundo plano e avisa no canto da tela. É só clicar para atualizar.

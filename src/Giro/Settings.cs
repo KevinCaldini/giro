@@ -10,7 +10,7 @@ namespace Giro
     {
         public Dictionary<string, List<string>> Favorites { get; set; } = new();
         public bool OnlyDesktop { get; set; } = true;    // false = também nas pastas e por cima de outras janelas
-        public int Version { get; set; } = 2;
+        public int Version { get; set; } = 3;
         public bool AutoUpdate { get; set; } = true;     // procura e baixa versões novas sozinho
         public string LastRunVersion { get; set; }       // para avisar "o Giro foi atualizado"
         public bool Enabled { get; set; } = true;
@@ -28,6 +28,7 @@ namespace Giro
                     var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
                     using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
                     if (!doc.RootElement.TryGetProperty("Version", out _)) { s.OnlyDesktop = true; s.Version = 2; s.Save(); }
+                    if (s.Version < 3) { s.Favorites.Clear(); s.Version = 3; s.Save(); } // círculo novo: 2 favoritos + pastas
                     return s;
                 }
             }
@@ -54,7 +55,7 @@ namespace Giro
         {
             var l = new List<string>(currentRing);
             if (l.Contains(id)) l.Remove(id);
-            else { l.Insert(0, id); if (l.Count > 4) l.RemoveAt(l.Count - 1); }
+            else { l.Insert(0, id); while (l.Count > Formats.FavoriteSlots) l.RemoveAt(l.Count - 1); }
             Favorites[c.ToString()] = l;
             Save();
         }

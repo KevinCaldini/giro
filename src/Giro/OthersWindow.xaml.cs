@@ -29,12 +29,15 @@ namespace Giro
         static readonly Brush Hover = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
         static readonly Brush Selected = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
 
-        public OthersWindow(List<string> files, List<Option> options, List<string> ring)
+        readonly Group? _group;
+
+        public OthersWindow(List<string> files, List<Option> options, List<string> ring, Group? group = null)
         {
             InitializeComponent();
-            _files = files; _options = options; _ring = ring;
+            _files = files; _options = options; _ring = ring; _group = group;
             _cat = files.Select(Formats.CategoryOf).Distinct().Count() == 1 ? Formats.CategoryOf(files[0]) : Category.Pdf;
-            TitleText.Text = "Converter " + (files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : $"{files.Count} arquivos");
+            var what = files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : $"{files.Count} arquivos";
+            TitleText.Text = group switch { Group.Converter => "Converter " + what, Group.Recursos => "Recursos para " + what, _ => what };
             Thumb.Source = files.Count > 0 ? Thumbs.Load(files[0], 96) : null;
             Build("");
             Closing += (s, e) => _closing = true;
@@ -90,12 +93,20 @@ namespace Giro
             List.Children.Clear();
             _rows.Clear();
             var q = Fold(query.Trim());
-            bool Match(Option o) => q.Length == 0 || Fold(o.Target.Name + " " + o.Target.Badge + " " + o.Target.Id + " " + o.Target.Label).Contains(q);
-            var ok = _options.Where(o => o.Compatible && Match(o)).ToList();
-            var no = _options.Where(o => !o.Compatible && Match(o) && o.Note != "O arquivo já está nesse formato").ToList();
+            bool Match(Option o) => q.Length == 0 || Fold(o.Name + " " + o.Target.Badge + " " + o.Target.Id + " " + o.Target.Label + " " + (o.Note ?? "")).Contains(q);
+            var ok = _options.Where(o => o.Compatible && Match(o) && (_group == null || o.Group == _group)).ToList();
+            // dentro de uma pasta só aparece o que funciona com esse arquivo
+            var no = _group != null ? new List<Option>() : _options.Where(o => !o.Compatible && Match(o) && o.Note != "O arquivo já está nesse formato").ToList();
             // favoritos do círculo primeiro
             ok = ok.OrderBy(o => _ring.Contains(o.Target.Id) ? 0 : 1).ToList();
-            if (ok.Count > 0) { List.Children.Add(Section("Compatíveis")); foreach (var o in ok) AddRow(o); }
+            if (_group != null) foreach (var o in ok) AddRow(o);
+            else
+            {
+                var conv = ok.Where(o => o.Group == Group.Converter).ToList();
+                var tools = ok.Where(o => o.Group == Group.Recursos).ToList();
+                if (conv.Count > 0) { List.Children.Add(Section("Converter")); foreach (var o in conv) AddRow(o); }
+                if (tools.Count > 0) { List.Children.Add(Section("Recursos")); foreach (var o in tools) AddRow(o); }
+            }
             if (no.Count > 0) { List.Children.Add(Section("Não compatíveis")); foreach (var o in no) AddRow(o); }
             if (ok.Count == 0 && no.Count == 0)
                 List.Children.Add(new TextBlock { Text = "Nenhum formato encontrado", Foreground = new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)), Margin = new Thickness(22, 12, 0, 0), FontSize = 13 });
@@ -122,7 +133,7 @@ namespace Giro
             g.Children.Add(badge);
 
             var names = new StackPanel { Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-            names.Children.Add(new TextBlock { Text = o.Target.Name, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
+            names.Children.Add(new TextBlock { Text = o.Name, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
             names.Children.Add(new TextBlock { Text = o.Note, FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0x9C, 0x9C)), Margin = new Thickness(0, 1, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(names, 1); g.Children.Add(names);
 
