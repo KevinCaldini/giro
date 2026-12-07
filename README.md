@@ -1,7 +1,7 @@
 <p align="center"><img src="src/Giro/Assets/giro.png" width="96" alt="Giro"></p>
 
 <h1 align="center">Giro</h1>
-<p align="center">Conversor de arquivos em círculo para o Windows 11. Arraste, escolha, pronto.</p>
+<p align="center">Conversor de arquivos em círculo para o Windows 10 e 11. Arraste, escolha, pronto.</p>
 
 ## Como funciona
 
