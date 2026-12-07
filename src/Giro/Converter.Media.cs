@@ -385,23 +385,54 @@ namespace Giro
             catch { return (0, 0); }
         }
 
-        static string CompressVideo(string file, IProgress<string> progress)
+        static (uint num, uint den) VideoFrameRate(string file)
+        {
+            try
+            {
+                var sf = Wait(WinStorage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(file)));
+                var props = Wait(sf.Properties.RetrievePropertiesAsync(new[] { "System.Video.FrameRate" }));
+                if (props.TryGetValue("System.Video.FrameRate", out var v) && v != null)
+                {
+                    uint fr = Convert.ToUInt32(v); // quadros por 1000 segundos
+                    if (fr > 1000 && fr < 241000) return (fr, 1000);
+                }
+            }
+            catch { }
+            return (30, 1);
+        }
+
+        /// <summary>Perfis em ordem de preferência: o primeiro que o Windows aceitar é usado.</summary>
+        static IEnumerable<MP.MediaEncodingProfile> SmallVideoProfiles(string file)
         {
             var (w, h) = VideoSize(file);
-            var profile = MP.MediaEncodingProfile.CreateMp4(MP.VideoEncodingQuality.Auto);
+            var (fn, fd) = VideoFrameRate(file);
             if (w > 0 && h > 0)
             {
                 double s = Math.Min(1.0, 720.0 / Math.Min(w, h)); // o lado menor fica em no máximo 720
                 uint nw = (uint)(Math.Round(w * s / 2) * 2), nh = (uint)(Math.Round(h * s / 2) * 2);
-                profile.Video.Width = nw; profile.Video.Height = nh;
-                profile.Video.Bitrate = (uint)Math.Clamp(nw * nh * 2.2, 400_000, 2_500_000);
+                uint br = (uint)Math.Clamp(nw * nh * 2.2, 400_000, 2_500_000);
+                foreach (var q in new[] { MP.VideoEncodingQuality.HD720p, MP.VideoEncodingQuality.Auto })
+                {
+                    var p = MP.MediaEncodingProfile.CreateMp4(q);
+                    p.Video.Width = nw; p.Video.Height = nh; p.Video.Bitrate = br;
+                    p.Video.FrameRate.Numerator = fn; p.Video.FrameRate.Denominator = fd;
+                    p.Video.PixelAspectRatio.Numerator = 1; p.Video.PixelAspectRatio.Denominator = 1;
+                    p.Audio = MP.AudioEncodingProperties.CreateAac(44100, 2, 128_000);
+                    yield return p;
+                }
             }
-            else profile.Video.Bitrate = 2_000_000;
-            profile.Audio.Bitrate = 128_000;
-            return TranscodeTo(file, OutPathNamed(file, " (menor)", "mp4"), profile, progress);
+            var auto = MP.MediaEncodingProfile.CreateMp4(MP.VideoEncodingQuality.Auto);
+            yield return auto;
+            yield return MP.MediaEncodingProfile.CreateMp4(MP.VideoEncodingQuality.HD720p);
         }
 
+        static string CompressVideo(string file, IProgress<string> progress)
+            => TranscodeTo(file, OutPathNamed(file, " (menor)", "mp4"), SmallVideoProfiles(file), progress);
+
         static string TranscodeTo(string file, string outPath, MP.MediaEncodingProfile profile, IProgress<string> progress)
+            => TranscodeTo(file, outPath, new[] { profile }, progress);
+
+        static string TranscodeTo(string file, string outPath, IEnumerable<MP.MediaEncodingProfile> profiles, IProgress<string> progress)
         {
             var src = Wait(WinStorage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(file)));
             var folder = Wait(WinStorage.StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(outPath)));
@@ -409,13 +440,38 @@ namespace Giro
             bool ok = false;
             try
             {
-                var tr = new Windows.Media.Transcoding.MediaTranscoder { HardwareAccelerationEnabled = true };
-                var prep = Wait(tr.PrepareFileTranscodeAsync(src, dst, profile));
-                if (!prep.CanTranscode)
-                    throw new FriendlyException(prep.FailureReason == Windows.Media.Transcoding.TranscodeFailureReason.CodecNotFound
+                Windows.Media.Transcoding.PrepareTranscodeResult prep = null;
+                var reasons = new List<string>();
+                int n = 0;
+                foreach (var profile in profiles)
+                {
+                    n++;
+                    foreach (bool hw in new[] { true, false })
+                    {
+                        var tr = new Windows.Media.Transcoding.MediaTranscoder { HardwareAccelerationEnabled = hw };
+                        try { prep = Wait(tr.PrepareFileTranscodeAsync(src, dst, profile)); }
+                        catch (Exception ex) { reasons.Add($"perfil {n} hw={hw}: {ex.Message}"); prep = null; continue; }
+                        if (prep.CanTranscode) break;
+                        reasons.Add($"perfil {n} hw={hw}: {prep.FailureReason}");
+                    }
+                    if (prep != null && prep.CanTranscode) break;
+                }
+                if (prep == null || !prep.CanTranscode)
+                {
+                    Log.Write($"mídia '{Path.GetExtension(file)}': " + string.Join("; ", reasons));
+                    throw new FriendlyException(reasons.Any(r => r.EndsWith("CodecNotFound"))
                         ? "O Windows não tem o codec desse arquivo. Na Microsoft Store, instale \"Extensões de Vídeo HEVC\" ou \"VP9\"."
                         : "O Windows não conseguiu ler esse arquivo de mídia.");
-                prep.TranscodeAsync().AsTask(new Progress<double>(v => progress.Report($"{Math.Clamp((int)v, 0, 100)}%"))).GetAwaiter().GetResult();
+                }
+                try
+                {
+                    prep.TranscodeAsync().AsTask(new Progress<double>(v => progress.Report($"{Math.Clamp((int)v, 0, 100)}%"))).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"mídia '{Path.GetExtension(file)}' falhou no meio: {ex.Message}");
+                    throw new FriendlyException("O Windows não conseguiu converter esse arquivo de mídia.");
+                }
                 ok = true;
                 return outPath;
             }

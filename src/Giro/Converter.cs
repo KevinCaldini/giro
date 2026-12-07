@@ -50,13 +50,34 @@ namespace Giro
                             if (files.Count > 1) progress.Report($"Arquivo {i + 1} de {files.Count}");
                             outs.AddRange(ConvertOne(files[i], t, progress));
                         }
+                    GC.Collect();
                     tcs.SetResult(outs);
                 }
-                catch (Exception ex) { tcs.SetException(ex); }
+                catch (Exception ex) { GC.Collect(); tcs.SetException(ex); }
+                finally { Task.Run(ReleaseFiles); }
             }) { IsBackground = true, Name = "Giro conversão" };
             th.SetApartmentState(ApartmentState.STA);
             th.Start();
             return tcs.Task;
+        }
+
+        /// <summary>
+        /// Os recursos do Windows (vídeo, áudio, PDF) só soltam os arquivos quando os objetos são recolhidos.
+        /// Força isso no fim de cada tarefa, para o arquivo original e o novo poderem ser apagados ou movidos na hora.
+        /// </summary>
+        static void ReleaseFiles()
+        {
+            // roda fora da thread da conversão (thread comum, sem esperar por ela)
+            try
+            {
+                Thread.Sleep(200);
+                for (int i = 0; i < 3; i++)
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                }
+            }
+            catch { }
         }
 
         public static string FriendlyError(Exception ex)
@@ -173,38 +194,15 @@ namespace Giro
         static string Transcode(string file, Target t, IProgress<string> progress)
         {
             progress.Report("Preparando");
-            var src = Wait(Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(file)));
-            var outPath = OutPath(file, t.Ext);
-            var folder = Wait(Windows.Storage.StorageFolder.GetFolderFromPathAsync(Path.GetDirectoryName(outPath)));
-            var dst = Wait(folder.CreateFileAsync(Path.GetFileName(outPath), Windows.Storage.CreationCollisionOption.FailIfExists));
-            bool ok = false;
-            try
+            var ext = Path.GetExtension(file).ToLowerInvariant();
+            if (ext is ".ogg" or ".opus")
             {
-                var tr = new Windows.Media.Transcoding.MediaTranscoder { HardwareAccelerationEnabled = true };
-                Windows.Media.Transcoding.PrepareTranscodeResult prep = null;
-                foreach (var profile in Profiles(t.Id))
-                {
-                    prep = Wait(tr.PrepareFileTranscodeAsync(src, dst, profile));
-                    if (prep.CanTranscode) break;
-                }
-                if (prep == null || !prep.CanTranscode)
-                {
-                    var reason = prep?.FailureReason ?? Windows.Media.Transcoding.TranscodeFailureReason.Unknown;
-                    if (reason == Windows.Media.Transcoding.TranscodeFailureReason.CodecNotFound)
-                        throw new FriendlyException(Path.GetExtension(file).ToLowerInvariant() == ".webm"
-                            ? "O Windows não tem o leitor de WEBM. Instale \"Extensões de Vídeo VP9\" na Microsoft Store (grátis)."
-                            : "O Windows não tem o codec desse vídeo. Na Microsoft Store, instale \"Extensões de Vídeo HEVC\" ou \"VP9\".");
-                    throw new FriendlyException("O Windows não conseguiu ler esse arquivo de mídia.");
-                }
-                var p = new Progress<double>(v => progress.Report($"{Math.Clamp((int)v, 0, 100)}%"));
-                prep.TranscodeAsync().AsTask(p).GetAwaiter().GetResult();
-                ok = true;
-                return outPath;
+                // áudio do WhatsApp: decodifica primeiro, depois converte
+                var wav = DecodeToWav(file, 48000, 2);
+                try { return TranscodeTo(wav, OutPath(file, t.Ext), Profiles(t.Id), progress); }
+                finally { TryDelete(wav); }
             }
-            finally
-            {
-                if (!ok) { try { Wait(dst.DeleteAsync()); } catch { } }
-            }
+            return TranscodeTo(file, OutPath(file, t.Ext), Profiles(t.Id), progress);
         }
 
         static IEnumerable<Windows.Media.MediaProperties.MediaEncodingProfile> Profiles(string id)
