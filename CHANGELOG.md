@@ -1,5 +1,8 @@
 # Notas de atualização do Giro
 
+## 1.4.1
+- Visual: ícone novo no estilo do Windows 11, com degradê suave em cinza e azul e o mesmo desenho de antes.
+
 ## 1.4.0
 - Novo: transcrever áudios e vídeos para texto em português. Funciona com áudios do WhatsApp, gravações e reuniões. Na primeira vez o Giro baixa o reconhecimento de voz (cerca de 190 MB), depois funciona sem internet.
 - Novo: legenda de vídeo (SRT), com o tempo de cada frase, pronta para enviar ao YouTube ou usar no CapCut e no Premiere.
