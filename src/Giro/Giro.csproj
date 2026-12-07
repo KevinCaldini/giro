@@ -12,7 +12,7 @@
     <AssemblyName>Giro</AssemblyName>
     <ApplicationIcon>Assets\giro.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Product>Giro</Product>
     <Company>Giro</Company>
     <Description>Giro - conversor de arquivos em círculo</Description>
