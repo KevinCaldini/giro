@@ -80,7 +80,8 @@ Section "Giro" SecMain
   ${EndIf}
 
   SetOutPath "$INSTDIR"
-  File "..\publish\Giro.exe"
+  ; versões antigas eram um arquivo só; agora o Giro vem com bibliotecas (voz, áudio)
+  File /r "..\publish\*.*"
   File "giro.ico"
   WriteUninstaller "$INSTDIR\Desinstalar Giro.exe"
 
@@ -101,7 +102,7 @@ Section "Giro" SecMain
   WriteRegStr HKLM "${UNINSTKEY}" "URLInfoAbout" "${URL}"
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKLM "${UNINSTKEY}" "NoRepair" 1
-  WriteRegDWORD HKLM "${UNINSTKEY}" "EstimatedSize" 30000
+  WriteRegDWORD HKLM "${UNINSTKEY}" "EstimatedSize" 60000
 
   ; atualização automática (modo silencioso): abre o Giro de novo no final
   ${If} ${Silent}
@@ -116,11 +117,16 @@ Section "Uninstall"
   SetShellVarContext all
   Delete "$SMPROGRAMS\Giro.lnk"
   Delete "$INSTDIR\Giro.exe"
+  Delete "$INSTDIR\*.dll"
+  Delete "$INSTDIR\Giro.deps.json"
+  Delete "$INSTDIR\Giro.runtimeconfig.json"
   Delete "$INSTDIR\giro.ico"
   Delete "$INSTDIR\Desinstalar Giro.exe"
+  RMDir /r "$INSTDIR\runtimes"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${UNINSTKEY}"
   DeleteRegKey HKLM "Software\Giro"
   SetShellVarContext current
   RMDir /r "$APPDATA\Giro"
+  RMDir /r "$LOCALAPPDATA\Giro"
 SectionEnd

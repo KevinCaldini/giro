@@ -57,6 +57,11 @@ namespace Giro
             new Target("mp3",   "MP3",      "Só o áudio (MP3)",            "MP3",  "#E3742F", "audio"),
             new Target("m4a",   "M4A",      "Só o áudio (M4A)",            "M4A",  "#D9682A", "audio"),
             new Target("wav",   "WAV",      "Áudio sem compressão (WAV)",  "WAV",  "#C75C24", "audio"),
+            new Target("srt",      "Legenda",  "Legenda do vídeo (SRT)",      "SRT",      "#2D7D9A", "subtitle"),
+            new Target("enhance",  "Melhorar", "Melhorar o áudio",            "MELHORAR", "#0F8A7E", "enhance"),
+            new Target("compress", "Menor",    "Diminuir o tamanho",          "MENOR",    "#5B6B7F", "compress"),
+            new Target("zip",      "ZIP",      "Compactar em ZIP",            "ZIP",      "#A07A2C", "zip"),
+            new Target("clean",    "Limpar",   "Limpar dados da foto",        "LIMPAR",   "#3A7D44", "clean"),
             new Target("merge", "Juntar",   "Juntar tudo em 1 PDF",        "PDF+", "#D13438", "merge", "pdf"),
         }.ToDictionary(t => t.Id);
 
@@ -79,7 +84,7 @@ namespace Giro
             [".mpeg"] = Category.Video, [".3gp"] = Category.Video, [".ts"] = Category.Video, [".mts"] = Category.Video,
             [".m2ts"] = Category.Video,
             [".mp3"] = Category.Audio, [".wav"] = Category.Audio, [".m4a"] = Category.Audio, [".wma"] = Category.Audio,
-            [".aac"] = Category.Audio, [".flac"] = Category.Audio,
+            [".aac"] = Category.Audio, [".flac"] = Category.Audio, [".ogg"] = Category.Audio, [".opus"] = Category.Audio,
         };
 
         /// <summary>Filtro da janela "Converter um arquivo".</summary>
@@ -101,13 +106,13 @@ namespace Giro
         public static readonly Dictionary<Category, string[]> DefaultFavorites = new()
         {
             [Category.Pdf]    = new[] { "docx", "png", "xlsx", "txt", "jpg" },
-            [Category.Image]  = new[] { "pdf", "png", "jpg", "ico", "txt", "bmp" },
+            [Category.Image]  = new[] { "pdf", "png", "jpg", "clean", "ico", "txt", "compress", "bmp" },
             [Category.Word]   = new[] { "pdf", "png", "txt", "docx", "odt", "doc" },
             [Category.Excel]  = new[] { "pdf", "xlsx", "csv", "png", "txt", "xls" },
             [Category.Slides] = new[] { "pdf", "png", "jpg", "pptx", "ppt" },
             [Category.Text]   = new[] { "pdf", "docx", "png", "html", "txt" },
-            [Category.Video]  = new[] { "mp4", "mp3", "wmv", "avi", "m4a" },
-            [Category.Audio]  = new[] { "mp3", "m4a", "wav" },
+            [Category.Video]  = new[] { "mp4", "srt", "txt", "compress", "mp3", "enhance" },
+            [Category.Audio]  = new[] { "txt", "mp3", "enhance", "m4a", "compress" },
         };
 
         /// <summary>Todos os destinos com compatibilidade, para os arquivos soltos.</summary>
@@ -149,6 +154,23 @@ namespace Giro
 
         static (bool, string) Check(Category c, string ext, string to, bool word, bool excel, bool ppt)
         {
+            switch (to)
+            {
+                case "zip": return (true, "Junta e compacta num arquivo .zip");
+                case "clean": return c == Category.Image ? (true, "Tira a localização e os dados do celular") : (false, "Só para fotos e imagens");
+                case "enhance": return c is Category.Video or Category.Audio ? (true, "Tira o chiado e iguala o volume") : (false, "Só para áudios e vídeos");
+                case "srt": return c is Category.Video or Category.Audio ? (true, "Legenda com o tempo de cada frase") : (false, "Só para vídeos e áudios");
+                case "compress":
+                    return c switch
+                    {
+                        Category.Pdf => (true, "Páginas viram imagem leve (o texto deixa de ser selecionável)"),
+                        Category.Image => (true, "Imagem mais leve, quase sem diferença"),
+                        Category.Video => (true, "Vídeo em até 720p, bem mais leve"),
+                        Category.Audio => ext is "ogg" or "opus" ? (false, "Esse áudio já é bem compacto") : (true, "MP3 mais leve"),
+                        _ when ext is "docx" or "xlsx" or "pptx" or "odt" or "ods" or "odp" or "docm" or "xlsm" or "ppsx" or "dotx" => (true, "Diminui as fotos dentro do arquivo"),
+                        _ => (true, "Compacta em ZIP"),
+                    };
+            }
             if (Formats.All[to].Ext == ext || (to == "tiff" && ext == "tiff") || (to == "html" && ext == "html") || (to == "txt" && ext == "txt"))
                 return (false, "O arquivo já está nesse formato");
             bool img = to is "png" or "jpg" or "bmp" or "gif" or "tiff";
@@ -205,10 +227,12 @@ namespace Giro
                     if (img) return (true, "Uma imagem por página");
                     return (false, "Texto não converte para esse formato");
                 case Category.Video:
+                    if (to == "txt") return (true, "Transcreve a fala para texto");
                     if (to is "mp4" or "wmv" or "avi") return (true, "Mesmo vídeo, outro formato");
                     if (to is "mp3" or "m4a" or "wav") return (true, "Tira só o áudio do vídeo");
                     return (false, "Vídeo não converte para esse formato");
                 case Category.Audio:
+                    if (to == "txt") return (true, "Transcreve a fala para texto");
                     if (to is "mp3" or "m4a" or "wav") return (true, "Mesmo áudio, outro formato");
                     return (false, "Áudio não converte para esse formato");
             }

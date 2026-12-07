@@ -29,7 +29,7 @@ namespace Giro
 {
     public sealed class FriendlyException : Exception { public FriendlyException(string m) : base(m) { } }
 
-    public static class Converter
+    public static partial class Converter
     {
         static readonly CultureInfo BR = new CultureInfo("pt-BR");
 
@@ -43,6 +43,7 @@ namespace Giro
                 {
                     var outs = new List<string>();
                     if (t.Id == "merge") outs.Add(Merge(files, progress));
+                    else if (t.Id == "zip") outs.Add(ZipFiles(files, progress));
                     else
                         for (int i = 0; i < files.Count; i++)
                         {
@@ -74,6 +75,14 @@ namespace Giro
             var cat = Formats.CategoryOf(file);
             var ext = Formats.NormExt(file);
             bool img = t.Id is "png" or "jpg" or "bmp" or "gif" or "tiff";
+            switch (t.Id)
+            {
+                case "compress": return new() { Compress(file, progress) };
+                case "clean": return new() { CleanImage(file) };
+                case "enhance": return new() { Enhance(file, progress) };
+                case "srt": return new() { Transcribe(file, true, progress) };
+                case "txt" when cat is Category.Video or Category.Audio: return new() { Transcribe(file, false, progress) };
+            }
             switch (cat)
             {
                 case Category.Pdf:

@@ -1,5 +1,14 @@
 # Notas de atualização do Giro
 
+## 1.4.0
+- Novo: transcrever áudios e vídeos para texto em português. Funciona com áudios do WhatsApp, gravações e reuniões. Na primeira vez o Giro baixa o reconhecimento de voz (cerca de 190 MB), depois funciona sem internet.
+- Novo: legenda de vídeo (SRT), com o tempo de cada frase, pronta para enviar ao YouTube ou usar no CapCut e no Premiere.
+- Novo: melhorar o áudio, que tira o chiado constante (ventilador, ar-condicionado, microfone ruim) e iguala o volume, em áudios e vídeos.
+- Novo: diminuir o tamanho de PDFs, imagens, vídeos, áudios e arquivos do Word, Excel e PowerPoint.
+- Novo: compactar um ou vários arquivos em ZIP.
+- Novo: limpar os dados das fotos (localização, modelo do celular, data) antes de enviar para alguém.
+- Novo: áudios OGG e OPUS (os do WhatsApp).
+
 ## 1.3.0
 - Novo: o Giro procura atualizações sozinho. Quando sai uma versão nova, ele baixa em segundo plano e avisa no canto da tela. É só clicar para atualizar.
 - Novo: botão "Procurar atualizações" nas configurações (engrenagem do "Outros").
