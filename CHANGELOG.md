@@ -4,11 +4,14 @@
 - Novo: transcrever áudios e vídeos para texto em português. Funciona com áudios do WhatsApp, gravações e reuniões. Na primeira vez o Giro baixa o reconhecimento de voz (cerca de 190 MB), depois funciona sem internet.
 - Novo: legenda de vídeo (SRT), com o tempo de cada frase, pronta para enviar ao YouTube ou usar no CapCut e no Premiere.
 - Novo: melhorar o áudio, que tira o chiado constante (ventilador, ar-condicionado, microfone ruim) e iguala o volume, em áudios e vídeos.
-- Novo: diminuir o tamanho de PDFs, imagens, vídeos, áudios e arquivos do Word, Excel e PowerPoint.
+- Novo: comprimir (diminuir o tamanho de) PDFs, imagens, vídeos, áudios e arquivos do Word, Excel e PowerPoint.
 - Novo: compactar um ou vários arquivos em ZIP.
 - Novo: limpar os dados das fotos (localização, modelo do celular, data) antes de enviar para alguém.
 - Novo: áudios OGG e OPUS (os do WhatsApp).
 - Círculo novo: em cima ficam as pastas "Converter" (formatos) e "Recursos" (diminuir, limpar, legenda, transcrever, melhorar, ZIP, juntar). Dos lados ficam 2 favoritos, que você escolhe com a estrela em "Outros". Dentro da pasta, as setas nos cantos passam a página e "Voltar" retorna. Arrastando, é só parar em cima da pasta que ela abre.
+- Ao passar o mouse numa opção, uma caixinha embaixo do círculo explica o que ela faz.
+- Novo: converter imagens para WEBP. Imagens WEBP também abrem sem precisar instalar nada.
+- "Diminuir o tamanho" agora se chama "Comprimir".
 - Ícone e nome de cada opção agora seguem o mesmo padrão em volta do círculo.
 - Corrigido: o Giro segurava o arquivo depois de terminar, e não dava para apagar.
 - Corrigido: diminuir o tamanho de alguns vídeos MP4 dava erro.

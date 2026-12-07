@@ -520,6 +520,38 @@ namespace Giro
         }
 
         // =====================================================================
+        // WEBP (o Windows lê, mas não salva: usa o ImageSharp)
+        // =====================================================================
+
+        static string ImageToWebp(string file)
+        {
+            var src = new FormatConvertedBitmap(LoadImage(file), PixelFormats.Bgra32, null, 0);
+            int w = src.PixelWidth, h = src.PixelHeight;
+            var px = new byte[w * h * 4];
+            src.CopyPixels(px, w * 4, 0);
+            using var img = SixLabors.ImageSharp.Image.LoadPixelData<SixLabors.ImageSharp.PixelFormats.Bgra32>(px, w, h);
+            var o = OutPath(file, "webp");
+            using (var fs = File.Create(o))
+                SixLabors.ImageSharp.ImageExtensions.SaveAsWebp(img, fs, new SixLabors.ImageSharp.Formats.Webp.WebpEncoder { Quality = 85 });
+            return o;
+        }
+
+        static BitmapSource LoadWithImageSharp(string file)
+        {
+            try
+            {
+                using var img = SixLabors.ImageSharp.Image.Load(file);
+                using var ms = new MemoryStream();
+                SixLabors.ImageSharp.ImageExtensions.SaveAsPng(img, ms);
+                ms.Position = 0;
+                var f = BitmapFrame.Create(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                f.Freeze();
+                return f;
+            }
+            catch { return null; }
+        }
+
+        // =====================================================================
         // ZIP
         // =====================================================================
 

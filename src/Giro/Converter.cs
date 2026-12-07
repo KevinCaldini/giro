@@ -114,6 +114,7 @@ namespace Giro
                     if (t.Id == "html") return new() { WriteHtml(OutPath(file, "html"), Path.GetFileNameWithoutExtension(file), PdfText(file, progress)) };
                     break;
                 case Category.Image:
+                    if (t.Id == "webp") return new() { ImageToWebp(file) };
                     if (img) return new() { ImageToImage(file, t) };
                     if (t.Id == "ico") return new() { ImageToIco(file) };
                     if (t.Id == "pdf") { var o = OutPath(file, "pdf"); File.WriteAllBytes(o, ImagesPdf(new[] { file })); return new() { o }; }
@@ -645,7 +646,13 @@ namespace Giro
             using (var fs = File.OpenRead(file))
             {
                 try { frame = BitmapDecoder.Create(fs, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad).Frames[0]; }
-                catch (NotSupportedException) { throw new FriendlyException("O Windows não sabe abrir esse tipo de imagem. Para WEBP/HEIC, instale as Extensões de Imagem da Microsoft Store."); }
+                catch (NotSupportedException)
+                {
+                    // WEBP sem a extensão do Windows: abre com o leitor próprio do Giro
+                    var alt = LoadWithImageSharp(file);
+                    if (alt != null) return alt;
+                    throw new FriendlyException("O Windows não sabe abrir esse tipo de imagem. Para HEIC/AVIF, instale as Extensões de Imagem da Microsoft Store.");
+                }
             }
             BitmapSource src = frame;
             try

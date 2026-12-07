@@ -16,6 +16,7 @@ namespace Giro
         public string Color;       // cor da etiqueta
         public string Icon;        // chave do ícone (Icons.cs)
         public string Ext;         // extensão de saída (sem ponto)
+        public string Desc;        // o que faz (aparece embaixo do círculo)
         public Target(string id, string label, string name, string badge, string color, string icon, string ext = null)
         { Id = id; Label = label; Name = name; Badge = badge; Color = color; Icon = icon; Ext = ext ?? id; }
     }
@@ -51,6 +52,7 @@ namespace Giro
             new Target("png",   "Imagem",   "Imagem PNG",                  "PNG",  "#7A5CD6", "image"),
             new Target("jpg",   "JPG",      "Imagem JPG",                  "JPG",  "#8B5CF6", "image"),
             new Target("bmp",   "BMP",      "Imagem BMP",                  "BMP",  "#6B5BB5", "image"),
+            new Target("webp",  "WEBP",     "Imagem WEBP",                 "WEBP", "#6A4FC4", "image"),
             new Target("gif",   "GIF",      "Imagem GIF",                  "GIF",  "#9B59B6", "image"),
             new Target("tiff",  "TIFF",     "Imagem TIFF",                 "TIFF", "#5E4FA2", "image", "tif"),
             new Target("ico",   "Ícone",    "Ícone do Windows (ICO)",      "ICO",  "#3E7CB1", "icon"),
@@ -64,11 +66,30 @@ namespace Giro
             new Target("wav",   "WAV",      "Áudio sem compressão (WAV)",  "WAV",  "#C75C24", "audio"),
             new Target("srt",      "Legenda",  "Legenda do vídeo (SRT)",      "SRT",      "#2D7D9A", "subtitle"),
             new Target("enhance",  "Melhorar", "Melhorar o áudio",            "MELHORAR", "#0F8A7E", "enhance"),
-            new Target("compress", "Menor",    "Diminuir o tamanho",          "MENOR",    "#5B6B7F", "compress"),
+            new Target("compress", "Comprimir","Comprimir (diminuir o tamanho)", "COMPRIMIR", "#5B6B7F", "compress"),
             new Target("zip",      "ZIP",      "Compactar em ZIP",            "ZIP",      "#A07A2C", "zip"),
             new Target("clean",    "Limpar",   "Limpar dados da foto",        "LIMPAR",   "#3A7D44", "clean"),
             new Target("merge", "Juntar",   "Juntar tudo em 1 PDF",        "PDF+", "#D13438", "merge", "pdf"),
         }.ToDictionary(t => t.Id);
+
+        static readonly Dictionary<string, string> Descs = new()
+        {
+            ["compress"] = "Comprime para diminuir o tamanho do arquivo",
+            ["clean"] = "Tira os dados da foto, como localização, data e modelo da câmera",
+            ["zip"] = "Compacta os arquivos num anexo .zip",
+            ["enhance"] = "Tira o chiado e iguala o volume do som",
+            ["srt"] = "Cria a legenda do vídeo, com o tempo de cada frase",
+            ["merge"] = "Junta todos os arquivos num PDF só",
+        };
+
+        /// <summary>Frase curta que explica a opção.</summary>
+        public static string Describe(Option o)
+        {
+            if (Descs.TryGetValue(o.Target.Id, out var d)) return d;
+            if (o.Group == Group.Recursos && o.Target.Id == "txt") return "Transcreve a fala para texto";
+            var n = string.IsNullOrEmpty(o.Note) ? "" : " · " + o.Note;
+            return $"Converte para {o.Target.Name}{n}";
+        }
 
         static readonly Dictionary<string, Category> ExtCat = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -76,7 +97,7 @@ namespace Giro
             [".png"] = Category.Image, [".jpg"] = Category.Image, [".jpeg"] = Category.Image, [".jfif"] = Category.Image,
             [".bmp"] = Category.Image, [".gif"] = Category.Image, [".tif"] = Category.Image, [".tiff"] = Category.Image,
             [".webp"] = Category.Image, [".heic"] = Category.Image, [".heif"] = Category.Image, [".ico"] = Category.Image,
-            [".avif"] = Category.Image,
+            [".avif"] = Category.Image, [".jxr"] = Category.Image, [".wdp"] = Category.Image, [".dng"] = Category.Image,
             [".docx"] = Category.Word, [".doc"] = Category.Word, [".rtf"] = Category.Word, [".odt"] = Category.Word,
             [".docm"] = Category.Word, [".dotx"] = Category.Word,
             [".xlsx"] = Category.Excel, [".xls"] = Category.Excel, [".xlsm"] = Category.Excel, [".ods"] = Category.Excel,
@@ -184,6 +205,7 @@ namespace Giro
             if (Formats.All[to].Ext == ext || (to == "tiff" && ext == "tiff") || (to == "html" && ext == "html") || (to == "txt" && ext == "txt"))
                 return (false, "O arquivo já está nesse formato");
             bool img = to is "png" or "jpg" or "bmp" or "gif" or "tiff";
+            if (to == "webp") return c == Category.Image ? (true, "Imagem bem leve, ótima para sites") : (false, "Só para imagens");
             switch (c)
             {
                 case Category.Pdf:

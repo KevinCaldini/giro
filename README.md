@@ -39,7 +39,7 @@ Veja o [CHANGELOG.md](CHANGELOG.md) ou, no Giro, **Outros > engrenagem > Notas d
 - Instalador com NSIS (`installer/giro.nsi`)
 - `./build.sh` gera `publish/Giro.exe` e `installer/Giro-Instalador-X.Y.Z.exe` (precisa do .NET SDK 10 e do `makensis`)
 
-Bibliotecas: [PdfPig](https://github.com/UglyToad/PdfPig), [Open XML SDK](https://github.com/dotnet/Open-XML-SDK). Vídeo, áudio, leitura de texto em imagens e páginas de PDF usam recursos do próprio Windows.
+Bibliotecas: [PdfPig](https://github.com/UglyToad/PdfPig), [Open XML SDK](https://github.com/dotnet/Open-XML-SDK), [Whisper.net](https://github.com/sandrohanea/whisper.net), [Concentus](https://github.com/lostromb/concentus), [ImageSharp](https://github.com/SixLabors/ImageSharp). Vídeo, áudio, leitura de texto em imagens e páginas de PDF usam recursos do próprio Windows.
 
 ## Licença
 

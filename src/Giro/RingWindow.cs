@@ -24,7 +24,7 @@ namespace Giro
     public sealed class RingWindow : Window
     {
         // geometria (em DIPs)
-        internal const double W = 440, H = 444, CX = 220, CY = 214;
+        internal const double W = 440, H = 474, CX = 220, CY = 214;
         internal const double R = 190, Rin = 128, Gap = 10, CR = 114, Lift = 6;
         static readonly double[] Centers = { 162, 234, 306, 18, 90 }; // favorito, pasta Converter, pasta Recursos, favorito, Outros (embaixo)
         const int SlotConvert = 1, SlotTools = 2;
@@ -79,6 +79,8 @@ namespace Giro
         const double ArrowR = 17;
         static readonly Point PrevAt = new(CX - R + ArrowR, CY - R + ArrowR), NextAt = new(CX + R - ArrowR, CY - R + ArrowR);
         Border _prev, _next;
+        readonly TextBlock _tipText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xC8, 0xC8)) };
+        Border _tip;
         DispatcherTimer _spring;
         int _springHit = -1;
 
@@ -132,6 +134,19 @@ namespace Giro
             _prev = MakeArrow(PrevAt, false);
             _next = MakeArrow(NextAt, true);
             _root.Children.Add(_prev); _root.Children.Add(_next);
+
+            // caixinha embaixo que explica a opção do mouse
+            _tip = new Border
+            {
+                Background = Surface, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(12, 6, 12, 7), Child = _tipText, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Center,
+                Opacity = 0, IsHitTestVisible = false,
+                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = 0.45, Color = Colors.Black },
+            };
+            var tipHost = new Grid { Width = W, IsHitTestVisible = false };
+            tipHost.Children.Add(_tip);
+            Canvas.SetLeft(tipHost, 0); Canvas.SetTop(tipHost, CY + R + 12);
+            _root.Children.Add(tipHost);
 
             // dica embaixo
             _hintLeft.FontSize = 11.5; _hintLeft.Foreground = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0));
@@ -232,6 +247,28 @@ namespace Giro
             _next.Opacity = _page < Pages - 1 ? 1 : 0.35;
             _hot = -2;
             SetHot(-1);
+        }
+
+        string Describe(int hit)
+        {
+            if (hit == HitPrev) return "Opções anteriores";
+            if (hit == HitNext) return "Mais opções desta pasta";
+            if (SlotOption(hit) is Option o) return Formats.Describe(o);
+            if (_folder != null) return hit == 4 ? "Volta para o início" : null;
+            return hit switch
+            {
+                SlotConvert => "Transforma o arquivo em outro formato",
+                SlotTools => "Comprimir, limpar dados, legendar e mais",
+                4 => "Todas as opções, com pesquisa",
+                _ => null,
+            };
+        }
+
+        void ShowTip(string text)
+        {
+            if (_tip == null) return;
+            if (!string.IsNullOrEmpty(text)) _tipText.Text = text;
+            _tip.BeginAnimation(OpacityProperty, new DoubleAnimation(string.IsNullOrEmpty(text) ? 0 : 1, TimeSpan.FromMilliseconds(120)));
         }
 
         /// <summary>O que está em cada posição: favorito, ou item da pasta aberta.</summary>
@@ -442,6 +479,7 @@ namespace Giro
                 _lift[k].BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(d * Math.Cos(rad), TimeSpan.FromMilliseconds(130)) { EasingFunction = ease });
                 _lift[k].BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(d * Math.Sin(rad), TimeSpan.FromMilliseconds(130)) { EasingFunction = ease });
             }
+            ShowTip(Describe(_hot));
             if (_prev != null)
             {
                 _prev.Background = _hot == HitPrev ? SurfaceHover : Surface;
