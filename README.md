@@ -3,6 +3,23 @@
 <h1 align="center">Giro</h1>
 <p align="center">Conversor de arquivos em círculo para o Windows 10 e 11. Arraste, escolha, pronto.</p>
 
+<p align="center"><img src="docs/telas/circulo.jpg" width="900" alt="Giro: o círculo aparece ao arrastar um arquivo na área de trabalho"></p>
+
+## Telas
+
+<table>
+<tr>
+<td width="50%"><img src="docs/telas/recursos.jpg" alt="Pasta Recursos"><br><b>Recursos</b>: legenda, transcrever, comprimir e melhorar o áudio de um vídeo. As setas passam a página.</td>
+<td width="50%"><img src="docs/telas/outros.jpg" alt="Outros"><br><b>Outros</b>: todas as opções com pesquisa. A estrela fixa um formato nos favoritos do círculo.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/telas/pronto.jpg" alt="Transcrição pronta"><br><b>Transcrever</b>: um áudio do WhatsApp vira texto, salvo ao lado do original.</td>
+<td width="50%"><img src="docs/telas/configuracoes.jpg" alt="Configurações"><br><b>Configurações</b>: abrir só na área de trabalho, iniciar com o Windows e atualizações.</td>
+</tr>
+</table>
+
+<sub>Imagens com dados fictícios.</sub>
+
 ## Como funciona
 
 Arraste um arquivo (PDF, imagem, Word, Excel, vídeo...) na área de trabalho e um círculo aparece em volta do cursor.

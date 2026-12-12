@@ -126,7 +126,7 @@ namespace Giro
 
             var badge = new Border
             {
-                Width = 46, Height = 24, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
+                Width = 66, Height = 24, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
                 Background = o.Compatible ? (Brush)new BrushConverter().ConvertFromString(o.Target.Color) : new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)),
                 Child = new TextBlock { Text = o.Target.Badge, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
