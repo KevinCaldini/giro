@@ -52,7 +52,7 @@ namespace Giro
         }
 
         bool _justUpdated, _updateBalloon;
-        Forms.ToolStripMenuItem _updateItem;
+        string _updateVersion;
         System.Windows.Threading.DispatcherTimer _updateTimer;
 
         void SetupUpdates(bool firstRun)
@@ -71,8 +71,7 @@ namespace Giro
             }
             Updater.UpdateReady += info => Dispatcher.BeginInvoke(() =>
             {
-                _updateItem.Text = $"Atualizar para a versão {info.Version}";
-                _updateItem.Visible = true;
+                _updateVersion = info.Version.ToString();
                 ShowBalloon($"Giro {info.Version} está pronto", "Clique aqui para atualizar. Leva poucos segundos e o Giro abre de novo sozinho.", true);
             });
             _tray.BalloonTipClicked += (s, e) => { if (_updateBalloon) Updater.Install(); };
@@ -103,43 +102,43 @@ namespace Giro
             }
             catch { icon = SystemIcons.Application; }
             _tray = new Forms.NotifyIcon { Icon = icon, Text = "Giro - conversor de arquivos", Visible = true };
-            var menu = new Forms.ContextMenuStrip { ShowImageMargin = false };
-            menu.Renderer = new DarkRenderer();
-            menu.Font = new Font("Segoe UI", 9.5f);
-
-            var convert = new Forms.ToolStripMenuItem("Converter um arquivo...");
-            convert.Click += (s, e) => PickFiles();
-            var folders = new Forms.ToolStripMenuItem("Abrir também em pastas e outras janelas") { CheckOnClick = true, Checked = !Settings.Current.OnlyDesktop };
-            folders.Click += (s, e) => { Settings.Current.OnlyDesktop = !folders.Checked; Settings.Current.Save(); };
-            var pause = new Forms.ToolStripMenuItem("Pausar o círculo") { CheckOnClick = true, Checked = !Settings.Current.Enabled };
-            pause.Click += (s, e) => { Settings.Current.Enabled = !pause.Checked; Settings.Current.Save(); };
-            var start = new Forms.ToolStripMenuItem("Iniciar com o Windows") { CheckOnClick = true };
-            start.Click += (s, e) => { try { Giro.Startup.Set(start.Checked); } catch { } };
-            _updateItem = new Forms.ToolStripMenuItem("Atualizar") { Visible = false, Font = new Font("Segoe UI", 9.5f, System.Drawing.FontStyle.Bold) };
-            _updateItem.Click += (s, e) => Updater.Install();
-            var check = new Forms.ToolStripMenuItem("Procurar atualizações");
-            check.Click += async (s, e) =>
+            var menu = new TrayMenu(new List<TrayMenu.Item>
             {
-                if (Updater.Ready != null) { Updater.Install(); return; }
-                var (r, info) = await Updater.CheckAsync();
-                if (r == Updater.Result.Found)
-                {
-                    ShowBalloon($"Baixando o Giro {info.Version}", "Aviso aqui quando estiver pronto.", false);
-                    if (!await Updater.DownloadAsync(info)) ShowBalloon("Não consegui baixar", "Tente de novo mais tarde.", false);
-                }
-                else ShowBalloon("Giro " + Updater.CurrentText, r switch
-                {
-                    Updater.Result.UpToDate => "Você já tem a versão mais nova.",
-                    Updater.Result.NoReleases => "Ainda não tem nenhuma versão publicada.",
-                    _ => "Sem conexão com a internet. Tente de novo mais tarde.",
-                }, false);
+                new() { Text = "Atualizar", TextFn = () => $"Atualizar para a versão {_updateVersion}", Glyph = "\uE896", Bold = true, Visible = () => _updateVersion != null, Click = () => Updater.Install() },
+                new() { Text = "Converter um arquivo...", Glyph = "\uE8AB", Click = PickFiles },
+                TrayMenu.Item.Separator,
+                new() { Text = "Abrir também em pastas e outras janelas", Glyph = "\uE8B7", Checked = () => !Settings.Current.OnlyDesktop,
+                        Click = () => { Settings.Current.OnlyDesktop = !Settings.Current.OnlyDesktop; Settings.Current.Save(); } },
+                new() { Text = "Pausar o círculo", Glyph = "\uE769", Checked = () => !Settings.Current.Enabled,
+                        Click = () => { Settings.Current.Enabled = !Settings.Current.Enabled; Settings.Current.Save(); } },
+                new() { Text = "Iniciar com o Windows", Glyph = "\uE7E8", Checked = () => { try { return Giro.Startup.IsOn(); } catch { return false; } },
+                        Click = () => { try { Giro.Startup.Set(!Giro.Startup.IsOn()); } catch { } } },
+                TrayMenu.Item.Separator,
+                new() { Text = "Procurar atualizações", Glyph = "\uE72C", Click = CheckUpdatesNow },
+                new() { Text = "Sair do Giro", Glyph = "\uE711", Click = Quit },
+            });
+            _tray.MouseClick += (s, e) =>
+            {
+                if (e.Button == Forms.MouseButtons.Left) PickFiles();
+                else if (e.Button == Forms.MouseButtons.Right) menu.Show();
             };
-            var exit = new Forms.ToolStripMenuItem("Sair do Giro");
-            exit.Click += (s, e) => Quit();
-            menu.Opening += (s, e) => { menu.BackColor = Theme.Gdi(0x2B2B2B, 0xF9F9F9); menu.ForeColor = Theme.Gdi(0xF2F2F2, 0x2E2E2E); menu.Renderer = new DarkRenderer(); folders.Checked = !Settings.Current.OnlyDesktop; pause.Checked = !Settings.Current.Enabled; try { start.Checked = Giro.Startup.IsOn(); } catch { } };
-            menu.Items.AddRange(new Forms.ToolStripItem[] { _updateItem, convert, new Forms.ToolStripSeparator(), folders, pause, start, new Forms.ToolStripSeparator(), check, exit });
-            _tray.ContextMenuStrip = menu;
-            _tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) PickFiles(); };
+        }
+
+        async void CheckUpdatesNow()
+        {
+            if (Updater.Ready != null) { Updater.Install(); return; }
+            var (r, info) = await Updater.CheckAsync();
+            if (r == Updater.Result.Found)
+            {
+                ShowBalloon($"Baixando o Giro {info.Version}", "Aviso aqui quando estiver pronto.", false);
+                if (!await Updater.DownloadAsync(info)) ShowBalloon("Não consegui baixar", "Tente de novo mais tarde.", false);
+            }
+            else ShowBalloon("Giro " + Updater.CurrentText, r switch
+            {
+                Updater.Result.UpToDate => "Você já tem a versão mais nova.",
+                Updater.Result.NoReleases => "Ainda não tem nenhuma versão publicada.",
+                _ => "Sem conexão com a internet. Tente de novo mais tarde.",
+            }, false);
         }
 
         void PickFiles()
@@ -177,37 +176,6 @@ namespace Giro
         {
             if (_tray != null) _tray.Visible = false;
             base.OnExit(e);
-        }
-
-        sealed class DarkRenderer : Forms.ToolStripProfessionalRenderer
-        {
-            public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }
-            protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e) { e.TextColor = Theme.Gdi(0xF2F2F2, 0x2E2E2E); base.OnRenderItemText(e); }
-            protected override void OnRenderItemCheck(Forms.ToolStripItemImageRenderEventArgs e)
-            {
-                var r = e.ImageRectangle;
-                using var pen = new Pen(Theme.Gdi(0x4CC2FF, 0x005FB8), 2f);
-                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                e.Graphics.DrawLines(pen, new[] { new PointF(r.Left + 3, r.Top + r.Height / 2f), new PointF(r.Left + r.Width / 2.5f, r.Bottom - 4), new PointF(r.Right - 3, r.Top + 4) });
-            }
-        }
-        sealed class DarkColors : Forms.ProfessionalColorTable
-        {
-            readonly Color Bg = Theme.Gdi(0x2B2B2B, 0xF9F9F9), Hi = Theme.Gdi(0x3A3A3A, 0xEAEAEA), Line = Theme.Gdi(0x454545, 0xDCDCDC);
-            public override Color ToolStripDropDownBackground => Bg;
-            public override Color ImageMarginGradientBegin => Bg;
-            public override Color ImageMarginGradientMiddle => Bg;
-            public override Color ImageMarginGradientEnd => Bg;
-            public override Color MenuBorder => Line;
-            public override Color MenuItemBorder => Hi;
-            public override Color MenuItemSelected => Hi;
-            public override Color MenuItemSelectedGradientBegin => Hi;
-            public override Color MenuItemSelectedGradientEnd => Hi;
-            public override Color SeparatorDark => Line;
-            public override Color SeparatorLight => Bg;
-            public override Color CheckBackground => Bg;
-            public override Color CheckSelectedBackground => Hi;
-            public override Color CheckPressedBackground => Hi;
         }
     }
 }
