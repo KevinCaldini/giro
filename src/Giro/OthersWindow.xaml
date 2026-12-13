@@ -6,11 +6,10 @@
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
         Width="432" Height="592" UseLayoutRounding="True" SnapsToDevicePixels="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
-        TextOptions.TextFormattingMode="Ideal" Foreground="#F2F2F2">
+        TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource Fg}">
     <Window.Resources>
-        <SolidColorBrush x:Key="Accent" Color="#4CC2FF"/>
         <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#D0D0D0"/>
+            <Setter Property="Foreground" Value="{DynamicResource IconFg}"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Width" Value="32"/>
             <Setter Property="Height" Value="32"/>
@@ -23,8 +22,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
-                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource IconHoverFg}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -38,14 +37,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
                         <Grid Width="40" Height="20">
-                            <Border x:Name="Track" CornerRadius="10" Background="Transparent" BorderBrush="#9A9A9A" BorderThickness="1"/>
-                            <Ellipse x:Name="Knob" Width="12" Height="12" Fill="#CFCFCF" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+                            <Border x:Name="Track" CornerRadius="10" Background="Transparent" BorderBrush="{DynamicResource SwBorder}" BorderThickness="1"/>
+                            <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{DynamicResource SwKnob}" HorizontalAlignment="Left" Margin="4,0,0,0"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#4CC2FF"/>
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#4CC2FF"/>
-                                <Setter TargetName="Knob" Property="Fill" Value="#000000"/>
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource OnAccent}"/>
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
                             </Trigger>
@@ -68,12 +67,12 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="T" CornerRadius="1.5" Background="#80FFFFFF" Width="3" HorizontalAlignment="Right" Margin="0,2,3,2"/>
+                                                <Border x:Name="T" CornerRadius="1.5" Background="{DynamicResource Thumb}" Width="3" HorizontalAlignment="Right" Margin="0,2,3,2"/>
                                                 <ControlTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ScrollBar}}" Value="True">
                                                         <Setter TargetName="T" Property="Width" Value="6"/>
                                                         <Setter TargetName="T" Property="CornerRadius" Value="3"/>
-                                                        <Setter TargetName="T" Property="Background" Value="#A0FFFFFF"/>
+                                                        <Setter TargetName="T" Property="Background" Value="{DynamicResource ThumbHover}"/>
                                                     </DataTrigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -93,11 +92,11 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="4" Background="#3A3A3A" BorderBrush="#454545" BorderThickness="1" Padding="12,5,12,6">
-                            <ContentPresenter TextElement.Foreground="#F2F2F2" TextElement.FontSize="12" HorizontalAlignment="Center"/>
+                        <Border x:Name="Bd" CornerRadius="4" Background="{DynamicResource PillBg}" BorderBrush="{DynamicResource PillEdge}" BorderThickness="1" Padding="12,5,12,6">
+                            <ContentPresenter TextElement.Foreground="{DynamicResource Fg}" TextElement.FontSize="12" HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#444444"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource PillHover}"/></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.5"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -108,11 +107,27 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" CornerRadius="4" Background="#4CC2FF" Padding="12,5,12,6">
-                            <ContentPresenter TextElement.Foreground="#000000" TextElement.FontSize="12" HorizontalAlignment="Center"/>
+                        <Border x:Name="Bd" CornerRadius="4" Background="{DynamicResource Accent}" Padding="12,5,12,6">
+                            <ContentPresenter TextElement.Foreground="{DynamicResource OnAccent}" TextElement.FontSize="12" HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#62CBFF"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentHover}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Seg" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="6,5,6,6">
+                            <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" TextElement.FontSize="12" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Opacity" Value="0.85"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -135,12 +150,12 @@
     </Window.Resources>
 
     <Grid Margin="16">
-        <Border CornerRadius="8" Background="#2B2B2B">
+        <Border CornerRadius="8" Background="{DynamicResource Bg}">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="Black"/>
+                <DropShadowEffect x:Name="ShadowFx" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.5" Color="Black"/>
             </Border.Effect>
         </Border>
-        <Border CornerRadius="8" Background="#2B2B2B" BorderBrush="#3F3F3F" BorderThickness="1">
+        <Border CornerRadius="8" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -159,7 +174,7 @@
                     <Image x:Name="Thumb" Width="36" Height="40" Stretch="Uniform" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="Escolha o formato de destino" Foreground="#A8A8A8" Margin="0,2,0,0"/>
+                        <TextBlock Text="Escolha o formato de destino" Foreground="{DynamicResource Sub}" Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                     <Button x:Name="GearButton" Style="{StaticResource IconButton}" Click="OnGear" ToolTip="Configurações">
@@ -175,14 +190,14 @@
                 </Grid>
 
                 <!-- pesquisa -->
-                <Border Grid.Row="1" x:Name="SearchBox" Margin="18,2,18,10" Height="34" CornerRadius="4" Background="#1FFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1">
+                <Border Grid.Row="1" x:Name="SearchBox" Margin="18,2,18,10" Height="34" CornerRadius="4" Background="{DynamicResource SearchBg}" BorderBrush="{DynamicResource SearchEdge}" BorderThickness="1">
                     <Grid>
-                        <Border VerticalAlignment="Bottom" Height="2" Background="{StaticResource Accent}" CornerRadius="0,0,4,4" Margin="-1,0,-1,-1"/>
+                        <Border VerticalAlignment="Bottom" Height="2" Background="{DynamicResource Accent}" CornerRadius="0,0,4,4" Margin="-1,0,-1,-1"/>
                         <Path Width="14" Height="14" Stretch="Uniform" Margin="11,0,0,0" HorizontalAlignment="Left"
-                              Data="M8.5,3.5 A5,5 0 1 0 8.5,13.5 A5,5 0 1 0 8.5,3.5 Z M12.2,12.2 L16.5,16.5" Stroke="#C8C8C8" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                        <TextBlock x:Name="Placeholder" Text="Pesquisar formato..." Foreground="#8A8A8A" FontSize="13" Margin="34,0,0,1" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                              Data="M8.5,3.5 A5,5 0 1 0 8.5,13.5 A5,5 0 1 0 8.5,3.5 Z M12.2,12.2 L16.5,16.5" Stroke="{DynamicResource SearchIcon}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <TextBlock x:Name="Placeholder" Text="Pesquisar formato..." Foreground="{DynamicResource Placeholder}" FontSize="13" Margin="34,0,0,1" VerticalAlignment="Center" IsHitTestVisible="False"/>
                         <TextBox x:Name="Search" Margin="31,0,8,0" VerticalAlignment="Center" FontSize="13" Background="Transparent" BorderThickness="0"
-                                 Foreground="#F2F2F2" CaretBrush="#F2F2F2" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey"/>
+                                 Foreground="{DynamicResource Fg}" CaretBrush="{DynamicResource Fg}" TextChanged="OnSearch" PreviewKeyDown="OnSearchKey"/>
                     </Grid>
                 </Border>
 
@@ -194,64 +209,75 @@
                 <!-- configurações (engrenagem) -->
                 <ScrollViewer Grid.Row="1" Grid.RowSpan="2" x:Name="SettingsPanel" Visibility="Collapsed" Style="{StaticResource OverlayScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,2,0">
                 <StackPanel Margin="12,0,10,12">
-                    <TextBlock Text="Configurações" FontSize="12" FontWeight="SemiBold" Foreground="#A8A8A8" Margin="10,4,0,8"/>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
+                    <TextBlock Text="Configurações" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Sub}" Margin="10,4,0,8"/>
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Abrir em outras telas" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="Ligado: o círculo também aparece ao arrastar de pastas e por cima de outras janelas, como o navegador. Desligado: só na área de trabalho." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock Text="Ligado: o círculo também aparece ao arrastar de pastas e por cima de outras janelas, como o navegador. Desligado: só na área de trabalho." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <CheckBox Grid.Column="1" x:Name="OtherScreens" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="OnOtherScreens"/>
                         </Grid>
                     </Border>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Iniciar com o Windows" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="O Giro fica pronto na bandeja assim que você entra no Windows." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock Text="O Giro fica pronto na bandeja assim que você entra no Windows." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <CheckBox Grid.Column="1" x:Name="StartWithWindows" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="OnStartWithWindows"/>
                         </Grid>
                     </Border>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12">
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Favoritos do círculo" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="Use a estrela na lista para trocar. Aqui você volta para os favoritos padrão." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock Text="Use a estrela na lista para trocar. Aqui você volta para os favoritos padrão." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" Content="Restaurar" Click="OnResetFavorites" Style="{StaticResource Pill}"/>
                         </Grid>
                     </Border>
-                    <TextBlock Text="Atualizações" FontSize="12" FontWeight="SemiBold" Foreground="#A8A8A8" Margin="10,12,0,8"/>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,6,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Tema" FontSize="13" FontWeight="SemiBold"/>
+                            <TextBlock Text="Automático segue o tema do Windows (claro ou escuro)." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
+                            <UniformGrid Columns="3" Margin="0,10,0,0">
+                                <Button x:Name="ThemeAuto" Content="Automático" Style="{StaticResource Seg}" Click="OnTheme" Margin="0,0,3,0"/>
+                                <Button x:Name="ThemeLight" Content="Claro" Style="{StaticResource Seg}" Click="OnTheme" Margin="3,0,3,0"/>
+                                <Button x:Name="ThemeDark" Content="Escuro" Style="{StaticResource Seg}" Click="OnTheme" Margin="3,0,0,0"/>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Atualizações" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Sub}" Margin="10,12,0,8"/>
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock x:Name="VersionText" Text="Versão" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock x:Name="UpdateStatus" Text="Veja se tem uma versão nova do Giro." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock x:Name="UpdateStatus" Text="Veja se tem uma versão nova do Giro." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" x:Name="UpdateButton" Content="Procurar atualizações" Click="OnCheckUpdates" Style="{StaticResource Pill}"/>
                         </Grid>
                     </Border>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Atualizar sozinho" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="O Giro procura versões novas, baixa sem atrapalhar e avisa quando estiver pronto para instalar." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock Text="O Giro procura versões novas, baixa sem atrapalhar e avisa quando estiver pronto para instalar." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <CheckBox Grid.Column="1" x:Name="AutoUpdate" Style="{StaticResource Switch}" VerticalAlignment="Center" Click="OnAutoUpdate"/>
                         </Grid>
                     </Border>
-                    <Border CornerRadius="6" Background="#323232" BorderBrush="#383838" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
+                    <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="Notas de atualização" FontSize="13" FontWeight="SemiBold"/>
-                                <TextBlock Text="O que mudou em cada versão do Giro." TextWrapping="Wrap" Foreground="#A8A8A8" FontSize="11.5" Margin="0,3,0,0"/>
+                                <TextBlock Text="O que mudou em cada versão do Giro." TextWrapping="Wrap" Foreground="{DynamicResource Sub}" FontSize="11.5" Margin="0,3,0,0"/>
                             </StackPanel>
                             <Button Grid.Column="1" Content="Ver" Click="OnShowNotes" Style="{StaticResource Pill}" MinWidth="64"/>
                         </Grid>
@@ -274,13 +300,13 @@
                 </Grid>
 
                 <!-- rodapé -->
-                <Border Grid.Row="3" Background="#202020" CornerRadius="0,0,7,7" BorderBrush="#383838" BorderThickness="0,1,0,0">
+                <Border Grid.Row="3" Background="{DynamicResource Footer}" CornerRadius="0,0,7,7" BorderBrush="{DynamicResource CardEdge}" BorderThickness="0,1,0,0">
                     <Grid Margin="18,10">
                         <StackPanel Orientation="Horizontal">
-                            <Path Width="12" Height="12" Stretch="Uniform" Data="M10,2.5 L12.3,7.3 L17.5,7.9 L13.6,11.4 L14.7,16.6 L10,14 L5.3,16.6 L6.4,11.4 L2.5,7.9 L7.7,7.3 Z" Stroke="#A8A8A8" StrokeThickness="1.3" StrokeLineJoin="Round" VerticalAlignment="Center"/>
-                            <TextBlock Text="Fixar nos favoritos do círculo" Foreground="#A8A8A8" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                            <Path Width="12" Height="12" Stretch="Uniform" Data="M10,2.5 L12.3,7.3 L17.5,7.9 L13.6,11.4 L14.7,16.6 L10,14 L5.3,16.6 L6.4,11.4 L2.5,7.9 L7.7,7.3 Z" Stroke="{DynamicResource Sub}" StrokeThickness="1.3" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                            <TextBlock Text="Fixar nos favoritos do círculo" Foreground="{DynamicResource Sub}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <TextBlock Text="Enter converte" Foreground="#A8A8A8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        <TextBlock Text="Enter converte" Foreground="{DynamicResource Sub}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
             </Grid>

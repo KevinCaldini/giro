@@ -18,7 +18,7 @@ namespace Giro
         public event Action<Native.POINT> MouseDown;
         public event Action<Native.POINT, int> Wheel;
         /// <summary>Durante o arrasto: true quando o cursor está em cima da área de trabalho (ou do Giro).</summary>
-        public event Action<bool> OverDesktop;
+        public event Action<bool, Native.POINT> OverDesktop;
         DispatcherTimer _track;
         bool? _lastOver;
         string _lastDbg;
@@ -193,9 +193,9 @@ namespace Giro
                 Native.GetCursorPos(out var p);
                 var u = Native.WhatIsUnder(p, out var dbg);
                 if (dbg != _lastDbg) { _lastDbg = dbg; Log.Write($"cursor em cima de: {dbg} -> {u}"); }
-                if (u == Native.Under.Giro) return;
-                bool over = u == Native.Under.Desktop || !Settings.Current.OnlyDesktop;
-                if (_lastOver != over) { _lastOver = over; OverDesktop?.Invoke(over); }
+                bool over = u != Native.Under.Other || !Settings.Current.OnlyDesktop;
+                _lastOver = over;
+                OverDesktop?.Invoke(over, p); // a cada passo: o círculo decide se aparece, pela posição do cursor
             };
             _track.Start();
         }

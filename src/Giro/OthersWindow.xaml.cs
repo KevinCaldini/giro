@@ -25,15 +25,17 @@ namespace Giro
         int _sel = -1;
         bool _closing;
 
-        static readonly Brush Accent = new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0xFF));
-        static readonly Brush Hover = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
-        static readonly Brush Selected = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
+        static Brush Accent => Theme.Accent;
+        static Brush Hover => Theme.B(0x14FFFFFF, 0x0A000000);
+        static Brush Selected => Theme.B(0x1FFFFFFF, 0x10000000);
+        static Brush Sub => Theme.TextSub;
 
         readonly Group? _group;
 
         public OthersWindow(List<string> files, List<Option> options, List<string> ring, Group? group = null)
         {
             InitializeComponent();
+            ApplyTheme();
             _files = files; _options = options; _ring = ring; _group = group;
             _cat = files.Select(Formats.CategoryOf).Distinct().Count() == 1 ? Formats.CategoryOf(files[0]) : Category.Pdf;
             var what = files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : $"{files.Count} arquivos";
@@ -109,12 +111,12 @@ namespace Giro
             }
             if (no.Count > 0) { List.Children.Add(Section("Não compatíveis")); foreach (var o in no) AddRow(o); }
             if (ok.Count == 0 && no.Count == 0)
-                List.Children.Add(new TextBlock { Text = "Nenhum formato encontrado", Foreground = new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)), Margin = new Thickness(22, 12, 0, 0), FontSize = 13 });
+                List.Children.Add(new TextBlock { Text = "Nenhum formato encontrado", Foreground = Sub, Margin = new Thickness(22, 12, 0, 0), FontSize = 13 });
             _sel = _rows.FindIndex(r => r.opt.Compatible);
             Paint();
         }
 
-        static TextBlock Section(string t) => new TextBlock { Text = t, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)), Margin = new Thickness(22, 10, 0, 6) };
+        static TextBlock Section(string t) => new TextBlock { Text = t, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Sub, Margin = new Thickness(22, 10, 0, 6) };
 
         void AddRow(Option o)
         {
@@ -127,20 +129,20 @@ namespace Giro
             var badge = new Border
             {
                 Width = 66, Height = 24, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
-                Background = o.Compatible ? (Brush)new BrushConverter().ConvertFromString(o.Target.Color) : new SolidColorBrush(Color.FromRgb(0x44, 0x44, 0x44)),
+                Background = o.Compatible ? (Brush)new BrushConverter().ConvertFromString(o.Target.Color) : Theme.B(0x444444, 0xC4C4C4),
                 Child = new TextBlock { Text = o.Target.Badge, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
             g.Children.Add(badge);
 
             var names = new StackPanel { Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             names.Children.Add(new TextBlock { Text = o.Name, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
-            names.Children.Add(new TextBlock { Text = o.Note, FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0x9C, 0x9C)), Margin = new Thickness(0, 1, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+            names.Children.Add(new TextBlock { Text = o.Note, FontSize = 12, Foreground = Theme.TextFaint, Margin = new Thickness(0, 1, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(names, 1); g.Children.Add(names);
 
             var status = new TextBlock
             {
                 Text = o.Compatible ? "✓ Compatível" : "✕ Indisponível", FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
-                Foreground = o.Compatible ? new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x5F)) : new SolidColorBrush(Color.FromRgb(0x8A, 0x8A, 0x8A))
+                Foreground = o.Compatible ? Theme.Ok : Theme.B(0x8A8A8A, 0x8A8A8A)
             };
             Grid.SetColumn(status, 2); g.Children.Add(status);
 
@@ -151,8 +153,8 @@ namespace Giro
                 star.Content = new Path
                 {
                     Data = Icons.Get("star"), Width = 15, Height = 15, Stretch = Stretch.Uniform, StrokeThickness = 1.3, StrokeLineJoin = PenLineJoin.Round,
-                    Stroke = pinned ? new SolidColorBrush(Color.FromRgb(0xFF, 0xCC, 0x4D)) : new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)),
-                    Fill = pinned ? new SolidColorBrush(Color.FromRgb(0xFF, 0xCC, 0x4D)) : Brushes.Transparent
+                    Stroke = pinned ? Theme.B(0xFFCC4D, 0xE3A21A) : Sub,
+                    Fill = pinned ? Theme.B(0xFFCC4D, 0xE3A21A) : Brushes.Transparent
                 };
                 star.Click += (s, e) =>
                 {
@@ -242,7 +244,7 @@ namespace Giro
             VersionText.Text = "Giro " + Updater.CurrentText;
             if (Updater.Ready != null) ShowReady(Updater.Ready);
             Scroller.Visibility = SearchBox.Visibility = _settings ? Visibility.Collapsed : Visibility.Visible;
-            GearButton.Foreground = _settings ? Accent : new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0));
+            GearButton.Foreground = _settings ? Accent : Theme.Icon;
             OtherScreens.IsChecked = !Settings.Current.OnlyDesktop;
             try { StartWithWindows.IsChecked = Giro.Startup.IsOn(); } catch { }
             if (!_settings) Search.Focus();
@@ -307,6 +309,62 @@ namespace Giro
             if (!Updater.Install()) UpdateStatus.Text = "A atualização foi cancelada. Clique de novo quando quiser.";
         }
 
+        /// <summary>Cores da janela conforme o tema (claro ou escuro).</summary>
+        void ApplyTheme()
+        {
+            void Set(string key, uint dark, uint light) => Resources[key] = Theme.B(dark, light);
+            Set("Fg", 0xF2F2F2, 0x2E2E2E);
+            Set("Sub", 0xA8A8A8, 0x6B6B6B);
+            Set("IconFg", 0xD0D0D0, 0x4A4A4A);
+            Set("IconHoverFg", 0xFFFFFF, 0x1A1A1A);
+            Set("HoverBg", 0x14FFFFFF, 0x0A000000);
+            Set("SwBorder", 0x9A9A9A, 0x8A8A8A);
+            Set("SwKnob", 0xCFCFCF, 0x5A5A5A);
+            Set("Accent", 0x4CC2FF, 0x005FB8);
+            Set("AccentHover", 0x62CBFF, 0x1A70C2);
+            Set("OnAccent", 0x000000, 0xFFFFFF);
+            Set("Thumb", 0x80FFFFFF, 0x60000000);
+            Set("ThumbHover", 0xA0FFFFFF, 0x80000000);
+            Set("PillBg", 0x3A3A3A, 0xFDFDFD);
+            Set("PillEdge", 0x454545, 0xD5D5D5);
+            Set("PillHover", 0x444444, 0xF3F3F3);
+            Set("Bg", 0x2B2B2B, 0xF9F9F9);
+            Set("Edge", 0x3F3F3F, 0xDCDCDC);
+            Set("SearchBg", 0x1FFFFFFF, 0xFFFFFF);
+            Set("SearchEdge", 0x14FFFFFF, 0xE0E0E0);
+            Set("SearchIcon", 0xC8C8C8, 0x5A5A5A);
+            Set("Placeholder", 0x8A8A8A, 0x7A7A7A);
+            Set("Card", 0x323232, 0xFFFFFF);
+            Set("CardEdge", 0x383838, 0xE5E5E5);
+            Set("Footer", 0x202020, 0xF0F0F0);
+            ShadowFx.Opacity = Theme.Light ? 0.22 : 0.5;
+            ShowThemeChoice();
+        }
+
+        void ShowThemeChoice()
+        {
+            var mode = Settings.Current.Theme;
+            foreach (var (b, m) in new[] { (ThemeAuto, AppTheme.Auto), (ThemeLight, AppTheme.Light), (ThemeDark, AppTheme.Dark) })
+            {
+                bool on = m == mode;
+                b.Background = on ? Theme.Accent : Theme.B(0x3A3A3A, 0xFDFDFD);
+                b.BorderBrush = on ? Theme.Accent : Theme.B(0x454545, 0xD5D5D5);
+                b.Foreground = on ? Theme.OnAccent : Theme.Text;
+                b.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+        }
+
+        void OnTheme(object sender, RoutedEventArgs e)
+        {
+            Settings.Current.Theme = sender == ThemeLight ? AppTheme.Light : sender == ThemeDark ? AppTheme.Dark : AppTheme.Auto;
+            Settings.Current.Save();
+            Theme.Refresh();
+            ApplyTheme();
+            GearButton.Foreground = Accent;
+            Build(Search.Text ?? "");
+            if (NotesPanel.Visibility == Visibility.Visible) OnShowNotes(this, null);
+        }
+
         void OnAutoUpdate(object sender, RoutedEventArgs e)
         {
             Settings.Current.AutoUpdate = AutoUpdate.IsChecked == true;
@@ -319,21 +377,21 @@ namespace Giro
             var cur = Updater.CurrentText;
             foreach (var n in ReleaseNotes.All())
             {
-                var card = new Border { CornerRadius = new CornerRadius(6), Background = new SolidColorBrush(Color.FromRgb(0x32, 0x32, 0x32)), BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0x38, 0x38)), BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 12), Margin = new Thickness(0, 0, 0, 6) };
+                var card = new Border { CornerRadius = new CornerRadius(6), Background = Theme.B(0x323232, 0xFFFFFF), BorderBrush = Theme.B(0x383838, 0xE5E5E5), BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 12), Margin = new Thickness(0, 0, 0, 6) };
                 var sp = new StackPanel();
                 var head = new StackPanel { Orientation = Orientation.Horizontal };
                 head.Children.Add(new TextBlock { Text = "Versão " + n.Version, FontSize = 13, FontWeight = FontWeights.SemiBold });
                 if (n.Version == cur)
                     head.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Accent, Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock { Text = "ATUAL", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = Brushes.Black } });
+                        Child = new TextBlock { Text = "ATUAL", FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = Theme.OnAccent } });
                 sp.Children.Add(head);
                 foreach (var it in n.Items)
                 {
                     var row = new Grid { Margin = new Thickness(0, 5, 0, 0) };
                     row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
                     row.ColumnDefinitions.Add(new ColumnDefinition());
-                    row.Children.Add(new TextBlock { Text = "•", Foreground = new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)) });
-                    var tb = new TextBlock { Text = it, TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(0xD6, 0xD6, 0xD6)), FontSize = 12 };
+                    row.Children.Add(new TextBlock { Text = "•", Foreground = Sub });
+                    var tb = new TextBlock { Text = it, TextWrapping = TextWrapping.Wrap, Foreground = Theme.B(0xD6D6D6, 0x3A3A3A), FontSize = 12 };
                     Grid.SetColumn(tb, 1);
                     row.Children.Add(tb);
                     sp.Children.Add(row);

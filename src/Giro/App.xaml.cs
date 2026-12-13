@@ -32,9 +32,9 @@ namespace Giro
 
             _ring = new RingWindow();
             _watcher = new DragWatcher(Dispatcher);
-            _watcher.DragStarted += (files, p, visible) => _ring.ShowForDrag(files, p, visible);
+            _watcher.DragStarted += (files, p, visible) => { MatchTheme(); _ring.ShowForDrag(files, p, visible); };
             _watcher.DragEnded += () => _ring.OnDragEnded();
-            _watcher.OverDesktop += over => _ring.SetDragVisible(over);
+            _watcher.OverDesktop += (over, p) => _ring.SetDragVisible(over, p);
             _watcher.MouseDown += p => _ring.OnGlobalMouseDown(p);
             _watcher.Wheel += (p, d) => _ring.OnGlobalWheel(p, d);
             _watcher.Start();
@@ -105,8 +105,6 @@ namespace Giro
             _tray = new Forms.NotifyIcon { Icon = icon, Text = "Giro - conversor de arquivos", Visible = true };
             var menu = new Forms.ContextMenuStrip { ShowImageMargin = false };
             menu.Renderer = new DarkRenderer();
-            menu.BackColor = Color.FromArgb(0x2B, 0x2B, 0x2B);
-            menu.ForeColor = Color.FromArgb(0xF2, 0xF2, 0xF2);
             menu.Font = new Font("Segoe UI", 9.5f);
 
             var convert = new Forms.ToolStripMenuItem("Converter um arquivo...");
@@ -138,7 +136,7 @@ namespace Giro
             };
             var exit = new Forms.ToolStripMenuItem("Sair do Giro");
             exit.Click += (s, e) => Quit();
-            menu.Opening += (s, e) => { folders.Checked = !Settings.Current.OnlyDesktop; pause.Checked = !Settings.Current.Enabled; try { start.Checked = Giro.Startup.IsOn(); } catch { } };
+            menu.Opening += (s, e) => { menu.BackColor = Theme.Gdi(0x2B2B2B, 0xF9F9F9); menu.ForeColor = Theme.Gdi(0xF2F2F2, 0x2E2E2E); menu.Renderer = new DarkRenderer(); folders.Checked = !Settings.Current.OnlyDesktop; pause.Checked = !Settings.Current.Enabled; try { start.Checked = Giro.Startup.IsOn(); } catch { } };
             menu.Items.AddRange(new Forms.ToolStripItem[] { _updateItem, convert, new Forms.ToolStripSeparator(), folders, pause, start, new Forms.ToolStripSeparator(), check, exit });
             _tray.ContextMenuStrip = menu;
             _tray.MouseClick += (s, e) => { if (e.Button == Forms.MouseButtons.Left) PickFiles(); };
@@ -147,6 +145,7 @@ namespace Giro
         void PickFiles()
         {
             if (_ring.IsBusy) return;
+            MatchTheme();
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Title = "Escolha o arquivo para converter", Multiselect = true,
@@ -156,6 +155,15 @@ namespace Giro
             var files = dlg.FileNames.Where(f => Formats.CategoryOf(f) != Category.None).ToList();
             if (files.Count == 0) return;
             _ring.ShowWithFiles(files);
+        }
+
+        /// <summary>Se o tema mudou (no Windows ou nas configurações), monta o círculo de novo com as cores certas.</summary>
+        void MatchTheme()
+        {
+            if (!_ring.IsIdle || _ring.BuiltLight == Theme.Light) return;
+            var old = _ring;
+            _ring = new RingWindow();
+            try { old.Close(); } catch { }
         }
 
         void Quit()
@@ -174,18 +182,18 @@ namespace Giro
         sealed class DarkRenderer : Forms.ToolStripProfessionalRenderer
         {
             public DarkRenderer() : base(new DarkColors()) { RoundedEdges = false; }
-            protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e) { e.TextColor = Color.FromArgb(0xF2, 0xF2, 0xF2); base.OnRenderItemText(e); }
+            protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e) { e.TextColor = Theme.Gdi(0xF2F2F2, 0x2E2E2E); base.OnRenderItemText(e); }
             protected override void OnRenderItemCheck(Forms.ToolStripItemImageRenderEventArgs e)
             {
                 var r = e.ImageRectangle;
-                using var pen = new Pen(Color.FromArgb(0x4C, 0xC2, 0xFF), 2f);
+                using var pen = new Pen(Theme.Gdi(0x4CC2FF, 0x005FB8), 2f);
                 e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
                 e.Graphics.DrawLines(pen, new[] { new PointF(r.Left + 3, r.Top + r.Height / 2f), new PointF(r.Left + r.Width / 2.5f, r.Bottom - 4), new PointF(r.Right - 3, r.Top + 4) });
             }
         }
         sealed class DarkColors : Forms.ProfessionalColorTable
         {
-            static readonly Color Bg = Color.FromArgb(0x2B, 0x2B, 0x2B), Hi = Color.FromArgb(0x3A, 0x3A, 0x3A), Line = Color.FromArgb(0x45, 0x45, 0x45);
+            readonly Color Bg = Theme.Gdi(0x2B2B2B, 0xF9F9F9), Hi = Theme.Gdi(0x3A3A3A, 0xEAEAEA), Line = Theme.Gdi(0x454545, 0xDCDCDC);
             public override Color ToolStripDropDownBackground => Bg;
             public override Color ImageMarginGradientBegin => Bg;
             public override Color ImageMarginGradientMiddle => Bg;

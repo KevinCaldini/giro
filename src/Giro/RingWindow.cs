@@ -32,14 +32,18 @@ namespace Giro
 
         // cores no estilo Mica escuro (iguais ao meio)
         // mesmas cores do painel "Outros" (Windows 11 escuro)
-        static readonly Brush Surface = Freeze(new SolidColorBrush(Color.FromRgb(0x2B, 0x2B, 0x2B)));
-        static readonly Brush SurfaceHover = Freeze(new SolidColorBrush(Color.FromRgb(0x37, 0x37, 0x37)));
-        static readonly Brush SurfaceOff = Freeze(new SolidColorBrush(Color.FromRgb(0x26, 0x26, 0x26)));
-        static readonly Brush Edge = Freeze(new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x3F)));
-        static readonly Brush EdgeHover = Freeze(new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x48)));
-        static readonly Brush TextMain = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
-        static readonly Brush TextSub = Freeze(new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)));
-        static readonly Brush Accent = Freeze(new SolidColorBrush(Color.FromRgb(0x4C, 0xC2, 0xFF)));
+        // cores do tema (escuro ou claro), iguais às do painel "Outros"
+        static Brush Surface => Theme.Surface;
+        static Brush SurfaceHover => Theme.SurfaceHover;
+        static Brush SurfaceOff => Theme.SurfaceOff;
+        static Brush Edge => Theme.Edge;
+        static Brush EdgeHover => Theme.EdgeHover;
+        static Brush TextMain => Theme.Text;
+        static Brush TextSub => Theme.TextSub;
+        static Brush Accent => Theme.Accent;
+        /// <summary>O círculo foi montado com o tema claro.</summary>
+        public readonly bool BuiltLight = Theme.Light;
+        public bool IsIdle => _state == State.Hidden;
         static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
         enum State { Hidden, Waiting, Loaded, Converting, Done, Error }
@@ -60,7 +64,7 @@ namespace Giro
         List<Option> _options = new();
         List<Option> _favs = new();
         int _hot = -1;
-        bool _dropped, _dragActive, _dragHidden;
+        bool _dropped, _dragActive, _dragHidden, _shownThisDrag;
         List<string> _outputs = new();
         DispatcherTimer _autoClose;
         OthersWindow _others;
@@ -79,7 +83,7 @@ namespace Giro
         const double ArrowR = 17;
         static readonly Point PrevAt = new(CX - R + ArrowR, CY - R + ArrowR), NextAt = new(CX + R - ArrowR, CY - R + ArrowR);
         Border _prev, _next;
-        readonly TextBlock _tipText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = new SolidColorBrush(Color.FromRgb(0xC8, 0xC8, 0xC8)) };
+        readonly TextBlock _tipText = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Foreground = Theme.B(0xC8C8C8, 0x505050) };
         Border _tip;
         DispatcherTimer _spring;
         int _springHit = -1;
@@ -105,8 +109,8 @@ namespace Giro
                 _lift[i] = new TranslateTransform();
                 grp.RenderTransform = _lift[i];
                 // sombra separada (o texto fica nítido)
-                grp.Children.Add(new Path { Data = g, Fill = Brushes.Black, Stroke = Brushes.Black, StrokeThickness = 8, StrokeLineJoin = PenLineJoin.Round, Opacity = 0.5, IsHitTestVisible = false,
-                    Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Opacity = 0.55, Color = Colors.Black } });
+                grp.Children.Add(new Path { Data = g, Fill = Brushes.Black, Stroke = Brushes.Black, StrokeThickness = 8, StrokeLineJoin = PenLineJoin.Round, Opacity = Theme.Light ? 0.13 : 0.5, IsHitTestVisible = false,
+                    Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 6, Direction = 270, Opacity = Theme.Shadow(0.55), Color = Colors.Black } });
                 _segEdge[i] = new Path { Data = g, Fill = Edge, Stroke = Edge, StrokeThickness = 8, StrokeLineJoin = PenLineJoin.Round };
                 _segFill[i] = new Path { Data = g, Fill = Surface, Stroke = Surface, StrokeThickness = 6, StrokeLineJoin = PenLineJoin.Round };
                 _labels[i] = new SegmentLabel(Centers[i]) { Width = W, Height = H, IsHitTestVisible = false };
@@ -121,7 +125,7 @@ namespace Giro
             }
 
             // meio
-            var discShadow = new Ellipse { Width = CR * 2, Height = CR * 2, Fill = Brushes.Black, Opacity = 0.55, IsHitTestVisible = false, Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Direction = 270, Opacity = 0.6 } };
+            var discShadow = new Ellipse { Width = CR * 2, Height = CR * 2, Fill = Brushes.Black, Opacity = Theme.Light ? 0.12 : 0.55, IsHitTestVisible = false, Effect = new DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Direction = 270, Opacity = Theme.Shadow(0.6) } };
             Canvas.SetLeft(discShadow, CX - CR); Canvas.SetTop(discShadow, CY - CR);
             _root.Children.Add(discShadow);
             var disc = new Ellipse { Width = CR * 2, Height = CR * 2, Fill = Surface, Stroke = Edge, StrokeThickness = 1 };
@@ -141,7 +145,7 @@ namespace Giro
                 Background = Surface, BorderBrush = Edge, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(7),
                 Padding = new Thickness(12, 6, 12, 7), Child = _tipText, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Center,
                 Opacity = 0, IsHitTestVisible = false,
-                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = 0.45, Color = Colors.Black },
+                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = Theme.Shadow(0.45), Color = Colors.Black },
             };
             var tipHost = new Grid { Width = W, IsHitTestVisible = false };
             tipHost.Children.Add(_tip);
@@ -149,8 +153,8 @@ namespace Giro
             _root.Children.Add(tipHost);
 
             // dica embaixo
-            _hintLeft.FontSize = 11.5; _hintLeft.Foreground = new SolidColorBrush(Color.FromRgb(0xD0, 0xD0, 0xD0));
-            _hintRight.FontSize = 11.5; _hintRight.Foreground = new SolidColorBrush(Color.FromRgb(0x9C, 0x9C, 0x9C)); _hintRight.Text = "Esc cancela";
+            _hintLeft.FontSize = 11.5; _hintLeft.Foreground = Theme.B(0xD0D0D0, 0x3A3A3A);
+            _hintRight.FontSize = 11.5; _hintRight.Foreground = Theme.TextFaint; _hintRight.Text = "Esc cancela";
             var hg = new Grid { Width = 286 };
             hg.Children.Add(_hintLeft); _hintRight.HorizontalAlignment = HorizontalAlignment.Right; hg.Children.Add(_hintRight);
             _hint = new Border
@@ -183,10 +187,10 @@ namespace Giro
             {
                 Width = ArrowR * 2, Height = ArrowR * 2, CornerRadius = new CornerRadius(ArrowR),
                 Background = Surface, BorderBrush = Edge, BorderThickness = new Thickness(1), Visibility = Visibility.Collapsed,
-                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = 0.5, Color = Colors.Black },
+                Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Direction = 270, Opacity = Theme.Shadow(0.5), Color = Colors.Black },
                 Child = new Path
                 {
-                    Data = Geometry.Parse(right ? "M0,0 L5,5 L0,10" : "M5,0 L0,5 L5,10"), Stroke = new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)),
+                    Data = Geometry.Parse(right ? "M0,0 L5,5 L0,10" : "M5,0 L0,5 L5,10"), Stroke = TextMain,
                     StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
                     Width = 6, Height = 11, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(right ? 2 : 0, 0, right ? 0 : 2, 0),
@@ -323,6 +327,7 @@ namespace Giro
             _dropped = false;
             _dragActive = true;
             _dragHidden = false;
+            _shownThisDrag = visible;
             if (_state == State.Converting) return;
             SetFiles(files);
             SetState(State.Waiting);
@@ -348,22 +353,79 @@ namespace Giro
             Appear();
         }
 
-        /// <summary>Durante o arrasto: some quando o cursor sai da área de trabalho (ex.: em cima do navegador).</summary>
-        public void SetDragVisible(bool over)
+        /// <summary>
+        /// Durante o arrasto: some quando o cursor sai da área de trabalho (ex.: em cima do navegador).
+        /// Na primeira vez que aparece, vai para um lugar livre da área de trabalho (não fica em cima da pasta aberta).
+        /// Depois que apareceu, continua visível enquanto o cursor estiver perto dele, para dar tempo de soltar.
+        /// </summary>
+        public void SetDragVisible(bool over, Native.POINT p)
         {
             if (_state != State.Waiting || _dropped) return;
-            if (!over && !_dragHidden)
+            bool want = over || (_shownThisDrag && NearRing(p));
+            if (!want && !_dragHidden)
             {
                 _dragHidden = true;
                 BeginAnimation(OpacityProperty, new DoubleAnimation(Opacity, 0, TimeSpan.FromMilliseconds(110)));
                 SetClickThrough(true);
             }
-            else if (over && _dragHidden)
+            else if (want && _dragHidden)
             {
+                if (!_shownThisDrag) PlaceForDrag(p);
+                _shownThisDrag = true;
                 _dragHidden = false;
                 SetClickThrough(false);
                 BeginAnimation(OpacityProperty, new DoubleAnimation(Opacity, 1, TimeSpan.FromMilliseconds(140)));
             }
+        }
+
+        /// <summary>O cursor está em cima do círculo ou bem perto dele.</summary>
+        bool NearRing(Native.POINT p)
+        {
+            if (_hwnd == IntPtr.Zero || !Native.GetWindowRect(_hwnd, out var r)) return false;
+            double scale = (r.Right - r.Left) / (double)W;
+            if (scale <= 0) return false;
+            double cx = r.Left + CX * scale, cy = r.Top + CY * scale;
+            double dx = p.X - cx, dy = p.Y - cy, lim = (R + 90) * scale;
+            return dx * dx + dy * dy < lim * lim;
+        }
+
+        /// <summary>
+        /// Escolhe onde mostrar o círculo: um lugar em que ele inteiro fique sobre a área de trabalho
+        /// (e não em cima de uma janela aberta), fora de baixo do cursor e o mais perto dele possível.
+        /// </summary>
+        void PlaceForDrag(Native.POINT cursor)
+        {
+            if (_hwnd == IntPtr.Zero) return;
+            var (work, scale) = Native.MonitorAt(cursor);
+            int width = work.Right - work.Left, height = work.Bottom - work.Top;
+            int ringR = (int)((R + 30) * scale);
+            int baseX = (work.Left + work.Right) / 2, baseY = (work.Top + work.Bottom) / 2 - (int)(16 * scale);
+            double[] fx = { 0, -0.25, 0.25, -0.33, 0.33, -0.12, 0.12 };
+            double[] fy = { 0, -0.2, 0.2 };
+            int halfW = (int)(CX * scale), halfH = (int)(CY * scale);
+            (int x, int y) best = (int.MinValue, 0);
+            int bestScore = -1; double bestDist = double.MaxValue;
+            foreach (var oy in fy)
+            foreach (var ox in fx)
+            {
+                int cx = Math.Clamp(baseX + (int)(ox * width), work.Left + halfW, Math.Max(work.Left + halfW, work.Right - halfW));
+                int cy = Math.Clamp(baseY + (int)(oy * height), work.Top + halfH, Math.Max(work.Top + halfH, work.Bottom - (int)((H - CY) * scale)));
+                double dx = cursor.X - cx, dy = cursor.Y - cy, dist = Math.Sqrt(dx * dx + dy * dy);
+                if (dist < ringR) continue; // não aparece embaixo do cursor
+                int score = 0;
+                var pts = new List<Native.POINT> { new Native.POINT { X = cx, Y = cy } };
+                for (int k = 0; k < 8; k++)
+                {
+                    double a = k * Math.PI / 4;
+                    pts.Add(new Native.POINT { X = cx + (int)(Math.Cos(a) * R * scale), Y = cy + (int)(Math.Sin(a) * R * scale) });
+                }
+                foreach (var q in pts) if (Native.WhatIsUnder(q, out _) != Native.Under.Other) score++;
+                if (score > bestScore || (score == bestScore && dist < bestDist)) { bestScore = score; bestDist = dist; best = (cx, cy); }
+            }
+            if (best.x == int.MinValue) return; // fica onde está
+            Log.Write($"círculo reposicionado ({bestScore}/9 sobre a área de trabalho)");
+            int w = (int)(W * scale), h2 = (int)(H * scale);
+            Native.SetWindowPos(_hwnd, Native.HWND_TOPMOST, best.x - halfW, best.y - halfH, w, h2, 0x0010);
         }
 
         void SetClickThrough(bool on)
@@ -540,11 +602,11 @@ namespace Giro
                     sp.Children.Add(FileVisual());
                     sp.Children.Add(Text(line1 ?? "Convertendo...", 13, TextMain, FontWeights.SemiBold, 8, 180));
                     sp.Children.Add(Text(line2 ?? "", 11, TextSub, FontWeights.Normal, 2, 180));
-                    sp.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 3, Width = 120, Margin = new Thickness(0, 10, 0, 0), Foreground = Accent, Background = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3A)), BorderThickness = new Thickness(0) });
+                    sp.Children.Add(new ProgressBar { IsIndeterminate = true, Height = 3, Width = 120, Margin = new Thickness(0, 10, 0, 0), Foreground = Accent, Background = Theme.B(0x3A3A3A, 0xE0E0E0), BorderThickness = new Thickness(0) });
                     _hintLeft.Text = "Convertendo, só um instante";
                     break;
                 case State.Done:
-                    sp.Children.Add(IconCircle("check", new SolidColorBrush(Color.FromRgb(0x6C, 0xCB, 0x5F))));
+                    sp.Children.Add(IconCircle("check", Theme.Ok));
                     sp.Children.Add(Text("Pronto!", 14, TextMain, FontWeights.SemiBold, 8));
                     sp.Children.Add(Text(line1 ?? "", 11, TextSub, FontWeights.Normal, 2, 180));
                     var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
@@ -554,7 +616,7 @@ namespace Giro
                     _hintLeft.Text = "Salvo na mesma pasta do original";
                     break;
                 case State.Error:
-                    sp.Children.Add(IconCircle("warn", new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x4C))));
+                    sp.Children.Add(IconCircle("warn", Theme.Warn));
                     sp.Children.Add(Text("Não deu certo", 14, TextMain, FontWeights.SemiBold, 8));
                     sp.Children.Add(Text(line1 ?? "", 11, TextSub, FontWeights.Normal, 3, 180, 3));
                     var r2 = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
@@ -586,7 +648,7 @@ namespace Giro
             if (_files.Count > 1)
             {
                 var badge = new Border { Background = Accent, CornerRadius = new CornerRadius(9), MinWidth = 20, Height = 18, Padding = new Thickness(5, 0, 5, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, -6, -4) };
-                badge.Child = new TextBlock { Text = "+" + (_files.Count - 1), Foreground = Brushes.Black, FontSize = 10.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+                badge.Child = new TextBlock { Text = "+" + (_files.Count - 1), Foreground = Theme.OnAccent, FontSize = 10.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
                 g.Children.Add(badge);
             }
             return g;
@@ -633,11 +695,11 @@ namespace Giro
             var bd = new FrameworkElementFactory(typeof(Border), "Bd");
             bd.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
             bd.SetValue(Border.PaddingProperty, new Thickness(10, 4, 10, 5));
-            bd.SetValue(Border.BackgroundProperty, primary ? Accent : new SolidColorBrush(Color.FromRgb(0x2D, 0x2D, 0x2D)));
-            bd.SetValue(Border.BorderBrushProperty, new SolidColorBrush(primary ? Color.FromRgb(0x5C, 0xCB, 0xFF) : Color.FromRgb(0x3D, 0x3D, 0x3D)));
+            bd.SetValue(Border.BackgroundProperty, primary ? Accent : Theme.B(0x2D2D2D, 0xFDFDFD));
+            bd.SetValue(Border.BorderBrushProperty, primary ? Theme.AccentEdge : Theme.B(0x3D3D3D, 0xD5D5D5));
             bd.SetValue(Border.BorderThicknessProperty, new Thickness(1));
             var cp = new FrameworkElementFactory(typeof(ContentPresenter));
-            cp.SetValue(TextElement.ForegroundProperty, primary ? Brushes.Black : (Brush)new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
+            cp.SetValue(TextElement.ForegroundProperty, primary ? Theme.OnAccent : TextMain);
             cp.SetValue(TextElement.FontSizeProperty, 11.5);
             bd.AppendChild(cp);
             var t = new ControlTemplate(typeof(Button)) { VisualTree = bd };
@@ -848,7 +910,7 @@ namespace Giro
             _src.RenderTransform = _srcT; _tgt.RenderTransform = _tgtT; _tgt.Opacity = 0;
             _arrow = new Path
             {
-                Data = Geometry.Parse("M0,4 H10 M7,1 L10,4 L7,7"), Stroke = new SolidColorBrush(Color.FromRgb(0xA8, 0xA8, 0xA8)), StrokeThickness = 1.3,
+                Data = Geometry.Parse("M0,4 H10 M7,1 L10,4 L7,7"), Stroke = Theme.TextSub, StrokeThickness = 1.3,
                 StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
                 Width = ArrowW, Height = 8, Opacity = 0, RenderTransform = new TransformGroup { Children = { _arrowS, _arrowT } }
             };
@@ -938,8 +1000,8 @@ namespace Giro
         Brush _iconBrush;
         bool _dim;
         static readonly Typeface Face = new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-        static readonly Brush Main = Freeze(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
-        static readonly Brush Faint = Freeze(new SolidColorBrush(Color.FromRgb(0x5A, 0x5A, 0x5A)));
+        readonly Brush Main = Theme.Text;
+        readonly Brush Faint = Theme.B(0x5A5A5A, 0xB5B5B5);
         static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
         public SegmentLabel(double centerDeg) { _c = centerDeg; }
@@ -951,7 +1013,8 @@ namespace Giro
             {
                 // cor do formato, clareada para aparecer bem no fundo escuro
                 var c = (Color)ColorConverter.ConvertFromString(color);
-                byte L(byte v) => (byte)(v + (255 - v) * 0.38);
+                // no tema claro usa a cor do formato um pouco mais escura
+                byte L(byte v) => Theme.Light ? (byte)(v * 0.9) : (byte)(v + (255 - v) * 0.38);
                 _iconBrush = Freeze(new SolidColorBrush(Color.FromRgb(L(c.R), L(c.G), L(c.B))));
             }
             InvalidateVisual();

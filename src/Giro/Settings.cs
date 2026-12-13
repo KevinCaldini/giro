@@ -14,6 +14,7 @@ namespace Giro
         public bool AutoUpdate { get; set; } = true;     // procura e baixa versões novas sozinho
         public string LastRunVersion { get; set; }       // para avisar "o Giro foi atualizado"
         public bool Enabled { get; set; } = true;
+        public AppTheme Theme { get; set; } = AppTheme.Auto; // Automático segue o Windows
 
         static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Giro");
         static readonly string FilePath = Path.Combine(Dir, "settings.json");
