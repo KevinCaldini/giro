@@ -36,6 +36,7 @@ namespace Giro
         {
             InitializeComponent();
             ApplyTheme();
+            PreviewMouseWheel += OnSmoothWheel;
             _files = files; _options = options; _ring = ring; _group = group;
             _cat = files.Count > 0 && files.Select(Formats.CategoryOf).Distinct().Count() == 1 ? Formats.CategoryOf(files[0]) : Category.Pdf;
             var what = files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : $"{files.Count} arquivos";
@@ -55,14 +56,17 @@ namespace Giro
             w.SubText.Text = "Tema, atualizações e como o círculo funciona";
             w.Thumb.Visibility = Visibility.Collapsed;
             w.FooterBar.Visibility = Visibility.Collapsed;
+            w.SettingsHeader.Visibility = Visibility.Collapsed;               // o título já diz "Configurações"
+            w.HeaderText.Margin = new Thickness(4, 0, 8, 0);                   // alinhado com os títulos das seções
             w.OnGear(w, null);
             w.GearButton.Visibility = Visibility.Collapsed;
             w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             w.Closed += (s, e) => _settingsWin = null;
+            w.Opacity = 0;
             w.Show();
-            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
             Native.SetForegroundWindow(new WindowInteropHelper(w).Handle);
             w.Activate();
+            w.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
         }
 
         public void ShowAt(Point screenPx)
@@ -428,6 +432,85 @@ namespace Giro
         {
             NotesPanel.Visibility = Visibility.Collapsed;
             SettingsPanel.Visibility = Visibility.Visible;
+        }
+
+        // ---------------- rolagem suave (igual ao Vitals) ----------------
+        // Cada clique da roda aumenta o destino e a lista desliza até lá, freando no fim, como no Windows 11.
+        ScrollViewer _wheelSv;
+        double _wheelTarget, _wheelPos;
+        bool _wheelRunning;
+        readonly System.Diagnostics.Stopwatch _wheelClock = new System.Diagnostics.Stopwatch();
+        double _wheelLastMs;
+
+        void OnSmoothWheel(object sender, MouseWheelEventArgs e)
+        {
+            var sv = FindParent<ScrollViewer>(e.OriginalSource as DependencyObject);
+            while (sv != null && sv.ScrollableHeight <= 0)
+                sv = FindParent<ScrollViewer>(VisualTreeHelper.GetParent(sv));
+            if (sv == null) return;
+            e.Handled = true;
+            if (sv != _wheelSv || !_wheelRunning) { _wheelSv = sv; _wheelTarget = _wheelPos = sv.VerticalOffset; }
+            CacheContent(sv);
+            double step = e.Delta / 120.0 * 16 * Math.Max(1, SystemParameters.WheelScrollLines);
+            _wheelTarget = Math.Round(Math.Max(0, Math.Min(sv.ScrollableHeight, _wheelTarget - step)));
+            if (!_wheelRunning)
+            {
+                _wheelRunning = true;
+                _wheelClock.Restart();
+                _wheelLastMs = 0;
+                CompositionTarget.Rendering += OnWheelFrame;
+            }
+        }
+
+        void OnWheelFrame(object sender, EventArgs e)
+        {
+            var sv = _wheelSv;
+            if (sv == null) { StopWheel(); return; }
+            double now = _wheelClock.Elapsed.TotalMilliseconds;
+            double dt = Math.Min(50, Math.Max(1, now - _wheelLastMs));
+            _wheelLastMs = now;
+            _wheelTarget = Math.Min(_wheelTarget, sv.ScrollableHeight);
+            double diff = _wheelTarget - _wheelPos;
+            if (Math.Abs(diff) < 0.05) { _wheelPos = _wheelTarget; Place(sv, _wheelPos); StopWheel(); return; }
+            _wheelPos += diff * (1 - Math.Exp(-dt / 90.0));
+            Place(sv, _wheelPos);
+        }
+
+        // a lista anda em pixels inteiros; a fração vai num deslocamento fino, para não andar em degraus
+        static void Place(ScrollViewer sv, double pos)
+        {
+            double whole = Math.Floor(pos);
+            sv.ScrollToVerticalOffset(whole);
+            if (sv.Content is UIElement el)
+            {
+                if (el.RenderTransform is not TranslateTransform tt) el.RenderTransform = tt = new TranslateTransform();
+                tt.Y = -(pos - whole);
+            }
+        }
+
+        void CacheContent(ScrollViewer sv)
+        {
+            if (sv.Content is not UIElement el || el.CacheMode != null) return;
+            double scale = 1;
+            try { scale = VisualTreeHelper.GetDpi(this).DpiScaleX; } catch { }
+            el.CacheMode = new BitmapCache(scale) { SnapsToDevicePixels = true };
+        }
+
+        void StopWheel()
+        {
+            _wheelRunning = false;
+            CompositionTarget.Rendering -= OnWheelFrame;
+            if (_wheelSv?.Content is UIElement el) el.CacheMode = null; // volta a desenhar nítido (a lista muda com hover e busca)
+        }
+
+        static T FindParent<T>(DependencyObject d) where T : DependencyObject
+        {
+            while (d != null)
+            {
+                if (d is T t) return t;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
         }
     }
 }

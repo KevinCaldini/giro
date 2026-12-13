@@ -172,7 +172,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Image x:Name="Thumb" Width="36" Height="40" Stretch="Uniform" VerticalAlignment="Center"/>
-                    <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                    <StackPanel x:Name="HeaderText" Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TitleText" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="SubText" Text="Escolha o formato de destino" Foreground="{DynamicResource Sub}" Margin="0,2,0,0"/>
                     </StackPanel>
@@ -209,7 +209,7 @@
                 <!-- configurações (engrenagem) -->
                 <ScrollViewer Grid.Row="1" Grid.RowSpan="2" x:Name="SettingsPanel" Visibility="Collapsed" Style="{StaticResource OverlayScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,2,0">
                 <StackPanel Margin="12,0,10,12">
-                    <TextBlock Text="Configurações" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Sub}" Margin="10,4,0,8"/>
+                    <TextBlock x:Name="SettingsHeader" Text="Configurações" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Sub}" Margin="10,4,0,8"/>
                     <Border CornerRadius="6" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardEdge}" BorderThickness="1" Padding="14,11,14,12" Margin="0,0,0,6">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

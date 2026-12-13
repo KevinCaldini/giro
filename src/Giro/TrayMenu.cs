@@ -64,6 +64,7 @@ namespace Giro
 
         readonly List<Item> _items;
         Window _host;
+        Action _pending;
 
         public TrayMenu(List<Item> items) { _items = items; }
 
@@ -95,7 +96,7 @@ namespace Giro
                     IsChecked = it.Checked?.Invoke() == true,
                 };
                 var click = it.Click;
-                mi.Click += (s, e) => click?.Invoke();
+                mi.Click += (s, e) => _pending = click; // roda depois que o menu fechar
                 cm.Items.Add(mi);
             }
 
@@ -111,7 +112,13 @@ namespace Giro
             _host.Show();
             _host.Activate();
             Native.SetForegroundWindow(new WindowInteropHelper(_host).Handle);
-            cm.Closed += (s, e) => _host.Hide();
+            _pending = null;
+            cm.Closed += (s, e) =>
+            {
+                _host.Hide();
+                var a = _pending; _pending = null;
+                if (a != null) _host.Dispatcher.BeginInvoke(a, System.Windows.Threading.DispatcherPriority.Background);
+            };
             cm.IsOpen = true;
         }
     }
