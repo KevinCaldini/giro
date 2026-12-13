@@ -1,5 +1,9 @@
 # Notas de atualização do Giro
 
+## 1.5.1
+- Menu do botão direito no ícone da bandeja no mesmo padrão dos outros apps: estilo Windows 11, com ícones e tema claro ou escuro.
+- Novo: opção "Configurações" no menu da bandeja, para abrir as configurações sem precisar arrastar um arquivo.
+
 ## 1.5.0
 - Novo: tema claro. Em Outros > engrenagem > Tema você escolhe Automático (segue o Windows), Claro ou Escuro. Vale para o círculo, a lista, as configurações e o menu da bandeja.
 - Corrigido: ao arrastar um arquivo de uma pasta, o círculo aparecia em cima da janela do Explorador e sumia quando você chegava perto. Agora ele aparece num lugar livre da área de trabalho e fica visível enquanto o cursor está perto dele.

@@ -37,12 +37,32 @@ namespace Giro
             InitializeComponent();
             ApplyTheme();
             _files = files; _options = options; _ring = ring; _group = group;
-            _cat = files.Select(Formats.CategoryOf).Distinct().Count() == 1 ? Formats.CategoryOf(files[0]) : Category.Pdf;
+            _cat = files.Count > 0 && files.Select(Formats.CategoryOf).Distinct().Count() == 1 ? Formats.CategoryOf(files[0]) : Category.Pdf;
             var what = files.Count == 1 ? System.IO.Path.GetFileName(files[0]) : $"{files.Count} arquivos";
             TitleText.Text = group switch { Group.Converter => "Converter " + what, Group.Recursos => "Recursos para " + what, _ => what };
             Thumb.Source = files.Count > 0 ? Thumbs.Load(files[0], 96) : null;
             Build("");
             Closing += (s, e) => _closing = true;
+        }
+
+        /// <summary>Abre só as configurações (pelo menu da bandeja), no meio da tela.</summary>
+        static OthersWindow _settingsWin;
+        public static void OpenSettings()
+        {
+            if (_settingsWin != null) { _settingsWin.Activate(); return; }
+            var w = _settingsWin = new OthersWindow(new List<string>(), new List<Option>(), new List<string>());
+            w.TitleText.Text = "Configurações do Giro";
+            w.SubText.Text = "Tema, atualizações e como o círculo funciona";
+            w.Thumb.Visibility = Visibility.Collapsed;
+            w.FooterBar.Visibility = Visibility.Collapsed;
+            w.OnGear(w, null);
+            w.GearButton.Visibility = Visibility.Collapsed;
+            w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            w.Closed += (s, e) => _settingsWin = null;
+            w.Show();
+            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+            Native.SetForegroundWindow(new WindowInteropHelper(w).Handle);
+            w.Activate();
         }
 
         public void ShowAt(Point screenPx)

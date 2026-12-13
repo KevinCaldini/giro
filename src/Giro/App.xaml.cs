@@ -114,6 +114,7 @@ namespace Giro
                 new() { Text = "Iniciar com o Windows", Glyph = "\uE7E8", Checked = () => { try { return Giro.Startup.IsOn(); } catch { return false; } },
                         Click = () => { try { Giro.Startup.Set(!Giro.Startup.IsOn()); } catch { } } },
                 TrayMenu.Item.Separator,
+                new() { Text = "Configurações", Glyph = "\uE713", Click = OthersWindow.OpenSettings },
                 new() { Text = "Procurar atualizações", Glyph = "\uE72C", Click = CheckUpdatesNow },
                 new() { Text = "Sair do Giro", Glyph = "\uE711", Click = Quit },
             });
