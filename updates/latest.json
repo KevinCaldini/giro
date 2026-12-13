@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "file": "Giro-Instalador-1.5.0.exe",
-  "sha256": "f5125fb7ae264a42b4176d7da4e8be635d0a3302755a96deea480fe8cf876c92",
-  "notes": "- Novo: tema claro (Automático, Claro ou Escuro)\n- Corrigido: círculo que sumia ao arrastar de uma pasta\n- Corrigido: nomes cortados na lista Outros"
+  "version": "1.5.1",
+  "file": "Giro-Instalador-1.5.1.exe",
+  "sha256": "a230e7a4baa756e485889eff58eec0fa2e98e0d1249ce0f8edd475bb576185e6",
+  "notes": "- Menu da bandeja no padrão Windows 11, com ícones e tema claro/escuro\n- Novo: opção Configurações no menu da bandeja"
 }
