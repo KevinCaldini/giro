@@ -1,5 +1,10 @@
 # Notas de atualização do Giro
 
+## 1.5.0
+- Novo: tema claro. Em Outros > engrenagem > Tema você escolhe Automático (segue o Windows), Claro ou Escuro. Vale para o círculo, a lista, as configurações e o menu da bandeja.
+- Corrigido: ao arrastar um arquivo de uma pasta, o círculo aparecia em cima da janela do Explorador e sumia quando você chegava perto. Agora ele aparece num lugar livre da área de trabalho e fica visível enquanto o cursor está perto dele.
+- Corrigido: nomes cortados nas etiquetas da lista "Outros" (como "COMPRIMIR").
+
 ## 1.4.1
 - Visual: ícone novo no estilo do Windows 11, com degradê suave em cinza e azul e o mesmo desenho de antes.
 
