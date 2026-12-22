@@ -1,6 +1,6 @@
 {
-  "version": "1.5.1",
-  "file": "Giro-Instalador-1.5.1.exe",
-  "sha256": "a230e7a4baa756e485889eff58eec0fa2e98e0d1249ce0f8edd475bb576185e6",
-  "notes": "- Menu da bandeja no padrão Windows 11, com ícones e tema claro/escuro\n- Novo: opção Configurações no menu da bandeja"
+  "version": "1.5.2",
+  "file": "Giro-Instalador-1.5.2.exe",
+  "sha256": "4a4ac5c439b663cd1d2fd5d94f9c6857c6a00352818e40f52a2625075a50522f",
+  "notes": "- Configurações com rolagem suave e cabeçalho alinhado\n- Segurança: atualização e .NET conferidos antes de instalar"
 }
