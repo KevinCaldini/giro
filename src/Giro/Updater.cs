@@ -42,6 +42,34 @@ namespace Giro
         public static UpdateInfo Ready { get; private set; }   // versão nova já baixada
         public static event Action<UpdateInfo> UpdateReady;
 
+        // instalador já conferido, aberto só para leitura até o Giro fechar: ninguém troca o arquivo antes de ele rodar
+        static FileStream _trava;
+
+        /// <summary>O hash em 64 dígitos hexadecimais, ou null quando falta ou não é um SHA-256.</summary>
+        static string Normalizar(string sha256)
+        {
+            var s = sha256?.Trim();
+            return s != null && s.Length == 64 && s.All(Uri.IsHexDigit) ? s.ToUpperInvariant() : null;
+        }
+
+        /// <summary>
+        /// Abre o arquivo travado (enquanto estiver aberto ninguém grava, apaga ou renomeia) e confere o SHA-256.
+        /// Devolve null se não conferir ou se não houver hash para comparar.
+        /// </summary>
+        static FileStream AbrirConferido(string arquivo, string sha256)
+        {
+            var esperado = Normalizar(sha256);
+            if (esperado == null) return null;
+            var fs = new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try
+            {
+                if (Convert.ToHexString(SHA256.HashData(fs)) != esperado) { fs.Dispose(); return null; }
+                fs.Position = 0;
+                return fs;
+            }
+            catch { fs.Dispose(); throw; }
+        }
+
         static readonly HttpClient Http = MakeClient();
         static HttpClient MakeClient()
         {
@@ -95,6 +123,11 @@ namespace Giro
         public static async Task<bool> DownloadAsync(UpdateInfo info)
         {
             if (Ready != null && Ready.Version == info.Version) return true;
+            if (Normalizar(info.Sha256) == null)
+            {
+                Log.Write($"atualização {info.Version}: o GitHub não informou o SHA-256, não baixei");
+                return false;
+            }
             try
             {
                 var dir = Path.Combine(Path.GetTempPath(), "Giro-atualizacao");
@@ -107,16 +140,13 @@ namespace Giro
                     using var fs = File.Create(tmp);
                     await resp.Content.CopyToAsync(fs);
                 }
-                if (info.Sha256 != null)
+                bool confere;
+                using (var fs = AbrirConferido(tmp, info.Sha256)) confere = fs != null;
+                if (!confere)
                 {
-                    using var fs = File.OpenRead(tmp);
-                    var hash = Convert.ToHexString(SHA256.HashData(fs));
-                    if (!hash.Equals(info.Sha256, StringComparison.OrdinalIgnoreCase))
-                    {
-                        Log.Write("atualização: arquivo baixado não confere, descartado");
-                        File.Delete(tmp);
-                        return false;
-                    }
+                    Log.Write("atualização: arquivo baixado não confere, descartado");
+                    File.Delete(tmp);
+                    return false;
                 }
                 if (File.Exists(file)) File.Delete(file);
                 File.Move(tmp, file);
@@ -133,23 +163,40 @@ namespace Giro
             }
         }
 
-        /// <summary>Roda o instalador em modo silencioso. Ele fecha o Giro, instala e abre de novo.</summary>
+        /// <summary>
+        /// Roda o instalador em modo silencioso. Ele fecha o Giro, instala e abre de novo.
+        /// O arquivo fica na pasta temporária, onde qualquer programa do usuário grava: ele é travado, conferido de novo
+        /// com o SHA-256 e só então executado como administrador, ainda travado, para ninguém trocá-lo no meio do caminho.
+        /// </summary>
         public static bool Install()
         {
             var info = Ready;
-            if (info?.LocalFile == null || !File.Exists(info.LocalFile)) return false;
+            if (info?.LocalFile == null) return false;
+            FileStream trava = null;
             try
             {
+                trava = File.Exists(info.LocalFile) ? AbrirConferido(info.LocalFile, info.Sha256) : null;
+                if (trava == null)
+                {
+                    Log.Write($"atualização {info.Version}: o instalador sumiu ou não confere com o SHA-256, não executei");
+                    Ready = null;
+                    try { File.Delete(info.LocalFile); } catch { }
+                    return false;
+                }
                 Process.Start(new ProcessStartInfo(info.LocalFile, "/S /UPDATE") { UseShellExecute = true, Verb = "runas" });
                 Log.Write($"atualização {info.Version}: instalador iniciado");
+                // continua travado até o Giro fechar: o instalador ainda vai ler o próprio arquivo
+                _trava = trava;
+                trava = null;
                 return true;
             }
             catch (Exception ex)
             {
-                // a pessoa clicou em "Não" no aviso do Windows
+                // ex.: a pessoa clicou em "Não" no aviso do Windows
                 Log.Write("atualização: instalador não iniciado (" + ex.Message + ")");
                 return false;
             }
+            finally { trava?.Dispose(); }
         }
 
         /// <summary>Procura e baixa sozinho, sem incomodar. Avisa só quando a versão nova estiver pronta.</summary>
