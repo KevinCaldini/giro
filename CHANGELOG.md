@@ -1,5 +1,11 @@
 # Notas de atualização do Giro
 
+## 1.5.2
+- Configurações: a rolagem agora desliza suave (igual à do Vitals), o cabeçalho ficou alinhado e a janela abre sem engasgar pelo menu da bandeja.
+- A rolagem suave também vale para a lista de formatos e as notas de atualização.
+- Segurança: a atualização só é instalada depois de conferida de novo (SHA-256), com o arquivo travado até rodar.
+- Segurança: quando precisa baixar o .NET, o instalador confere a assinatura da Microsoft antes de abrir.
+
 ## 1.5.1
 - Menu do botão direito no ícone da bandeja no mesmo padrão dos outros apps: estilo Windows 11, com ícones e tema claro ou escuro.
 - Novo: opção "Configurações" no menu da bandeja, para abrir as configurações sem precisar arrastar um arquivo.
