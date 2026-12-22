@@ -9,6 +9,10 @@ Unicode true
 !endif
 !define PUBLISHER "Giro"
 !define URL "https://github.com/KevinCaldini/giro"
+!define POWERSHELL '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -Command'
+; só os módulos do próprio Windows: os da pasta Documentos do usuário não rodam como administrador
+!define PSMODULOS "$$env:PSModulePath=$$PSHOME+'\Modules';"
+!define TASKKILL '"$SYSDIR\taskkill.exe"'
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Giro"
 
 Name "${APPNAME}"
@@ -60,7 +64,7 @@ FunctionEnd
 
 Section "Giro" SecMain
   SectionIn RO
-  nsExec::Exec 'taskkill /F /IM Giro.exe'
+  nsExec::Exec '${TASKKILL} /F /IM Giro.exe'
   Sleep 800
 
   ; .NET 10 Desktop Runtime
@@ -68,14 +72,38 @@ Section "Giro" SecMain
   FindClose $0
   ${If} $1 == ""
     DetailPrint "Baixando o .NET 10 Desktop Runtime da Microsoft (cerca de 55 MB)..."
-    nsExec::ExecToLog `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; $$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe' -OutFile '$TEMP\giro-dotnet10.exe'"`
+    ; $PLUGINSDIR: pasta só deste instalador, com nome sorteado e fechada para quem não é administrador
+    InitPluginsDir
+    Delete "$PLUGINSDIR\dotnet10.exe"
+    ; o caminho vai por variável de ambiente: um apóstrofo no nome do usuário quebraria o comando
+    System::Call 'kernel32::SetEnvironmentVariable(t "GIRO_DOTNET", t "$PLUGINSDIR\dotnet10.exe")'
+    nsExec::ExecToLog `${POWERSHELL} "${PSMODULOS} $$ErrorActionPreference='Stop'; [Net.ServicePointManager]::SecurityProtocol=3072; $$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe' -OutFile $$env:GIRO_DOTNET"`
     Pop $2
-    ${If} ${FileExists} "$TEMP\giro-dotnet10.exe"
-      DetailPrint "Instalando o .NET 10 Desktop Runtime..."
-      ExecWait '"$TEMP\giro-dotnet10.exe" /install /quiet /norestart' $3
-      Delete "$TEMP\giro-dotnet10.exe"
+    ${If} $2 == "0"
+    ${AndIf} ${FileExists} "$PLUGINSDIR\dotnet10.exe"
+      ; aberto para leitura, o arquivo não pode ser trocado entre a conferência da assinatura e a execução
+      DetailPrint "Conferindo a assinatura da Microsoft..."
+      ClearErrors
+      FileOpen $4 "$PLUGINSDIR\dotnet10.exe" r
+      ${If} ${Errors}
+        StrCpy $2 "aberto por outro programa"
+      ${Else}
+        nsExec::ExecToLog `${POWERSHELL} "${PSMODULOS} $$ErrorActionPreference='Stop'; $$s=Get-AuthenticodeSignature -LiteralPath $$env:GIRO_DOTNET; $$n=$$s.SignerCertificate.SubjectName.Format($$true) -split '\r?\n'; if ($$s.Status -ne 'Valid' -or $$n -notcontains 'O=Microsoft Corporation') { exit 2 }; exit 0"`
+        Pop $2
+        ${If} $2 == "0"
+          DetailPrint "Instalando o .NET 10 Desktop Runtime..."
+          ExecWait '"$PLUGINSDIR\dotnet10.exe" /install /quiet /norestart' $3
+        ${EndIf}
+        FileClose $4
+      ${EndIf}
+      Delete "$PLUGINSDIR\dotnet10.exe"
+      ${If} $2 != "0"
+        DetailPrint "O .NET baixado não tem uma assinatura válida da Microsoft ($2). Nada foi instalado."
+        MessageBox MB_ICONSTOP "O .NET 10 Desktop Runtime baixado não tem uma assinatura válida da Microsoft, então ele não foi aberto e a instalação do Giro parou. Tente de novo em outra rede ou instale o .NET manualmente em: https://dotnet.microsoft.com/download/dotnet/10.0 (opção .NET Desktop Runtime x64)." /SD IDOK
+        Abort "Instalação interrompida: o .NET baixado não é confiável."
+      ${EndIf}
     ${Else}
-      MessageBox MB_ICONEXCLAMATION "Não consegui baixar o .NET 10 Desktop Runtime. Verifique a internet ou instale manualmente em: https://dotnet.microsoft.com/download/dotnet/10.0 (opção .NET Desktop Runtime x64)."
+      MessageBox MB_ICONEXCLAMATION "Não consegui baixar o .NET 10 Desktop Runtime. Verifique a internet ou instale manualmente em: https://dotnet.microsoft.com/download/dotnet/10.0 (opção .NET Desktop Runtime x64)." /SD IDOK
     ${EndIf}
   ${EndIf}
 
@@ -111,7 +139,7 @@ Section "Giro" SecMain
 SectionEnd
 
 Section "Uninstall"
-  nsExec::Exec 'taskkill /F /IM Giro.exe'
+  nsExec::Exec '${TASKKILL} /F /IM Giro.exe'
   Sleep 800
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Giro"
   SetShellVarContext all
